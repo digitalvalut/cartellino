@@ -4401,7 +4401,7 @@ var qrcode = function() {
   const DEFAULT_APP_URL = "https://digitalvalut.github.io/cartellino/";
   const DEFAULT_LICENZE_URL = "https://digitalvalut.github.io/cartellino/licenze.json";
   const DEFAULT_CASSETTA_URL = "https://cartellino-cassetta.burbeng78.workers.dev";
-  const AREA_VERSION = "202611301039"; // sostituito quando si crea il pacchetto
+  const AREA_VERSION = "202611301347"; // sostituito quando si crea il pacchetto
   const COLORS = ["0F62FE", "15803D", "B91C1C", "7C3AED", "C2410C", "0F172A"];
   const MAX_FILE_MB = 20;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -4816,7 +4816,10 @@ var qrcode = function() {
     state.shifts.forEach((s) => months.add(s.date.slice(0, 7)));
     state.data.leaves.forEach((l) => { months.add(l.startDate.slice(0, 7)); months.add(l.endDate.slice(0, 7)); });
     const sorted = [...months].sort().reverse();
-    if (!state.month || !months.has(state.month)) state.month = sorted[0] || new Date().toISOString().slice(0, 7);
+    // si apre sul mese di OGGI (non su un mese futuro che c'e' solo per una ferie gia' chiesta); se oggi non c'e' niente,
+    // sull'ultimo mese passato con dati
+    const thisM = romeToday().slice(0, 7);
+    if (!state.month || !months.has(state.month)) state.month = months.has(thisM) ? thisM : sorted.find((x) => x <= thisM) || sorted[0] || thisM;
     $("month").innerHTML = sorted.map((m) => `<option value="${m}" ${m === state.month ? "selected" : ""}>${monthLabel(m)}</option>`).join("");
     $("results").classList.remove("hidden");
     safeRender();
