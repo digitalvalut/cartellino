@@ -131,7 +131,7 @@
   #sheetCard .sheethead { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   #sheetCard .sheethead h2 { margin: 0; }
   body[data-view="qr"] main { display: flex; flex-direction: column; }
-  body[data-view="qr"] #sheetCard { order: 1; } body[data-view="qr"] #autoCard { order: 2; } body[data-view="qr"] #places { order: 3; }
+  body[data-view="qr"] #sheetCard { order: 1; } body[data-view="qr"] #places { order: 2; } body[data-view="qr"] #autoCard { order: 3; }
   body[data-view="qr"] #rulesCard { order: 4; } body[data-view="qr"] #sosCard { order: 5; } body[data-view="qr"] #reportLinkCard { order: 6; } body[data-view="qr"] #moreSettings { order: 8; display: block !important; }
   body[data-view="qr"] #resetBox { order: 7; } body[data-view="qr"] main > footer, body[data-view="qr"] main > .madeby { order: 9; }
   #sheetCard .printrow { display: none; }
@@ -140,7 +140,7 @@
   .sec-note { font-size: 14px; color: var(--ink2); margin: 0 0 10px; }
   #personCard .ptop { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
   #personCard .avatar { width: 54px; height: 54px; border-radius: 50%; background: var(--brand); color: #fff; font: 800 20px/54px system-ui, sans-serif; text-align: center; flex: none; }
-  #personCard .pname { font-size: 24px; font-weight: 800; margin: 0; }
+  #personCard .pname { font-size: clamp(18px, 2.2vw, 24px); font-weight: 800; margin: 0; overflow-wrap: anywhere; }
   #personCard .ptoday { font-size: 17px; border-radius: 12px; padding: 10px 14px; margin: 14px 0; border: 1px solid var(--line); }
   #personCard .ptoday.in { background: #f0fdf4; border-color: #bbf7d0; } #personCard .ptoday.none { background: #fffbeb; border-color: #fde68a; }
   /* DASHBOARD SEMPLICE: numeri grandi, ricerca, filtri, riga "tutto salvato" */
@@ -149,6 +149,12 @@
   #monthCheck .mc.ok { border-color: #86efac; background: #f0fdf4; }
   #monthCheck .mc .item { font-size: 17px; margin: 10px 0; }
   #monthCheck .mc .row { gap: 8px; flex-wrap: wrap; }
+  #monthCheck .grp { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border-top: 1px solid #fde68a; padding: 10px 0; font-size: 16px; }
+  #monthCheck .grp b.n { font-size: 20px; min-width: 2.2em; }
+  #sendBtn.go { background: #15803d; border-color: #15803d; }
+  #tStaff tbody tr { cursor: pointer; } #tStaff tbody tr:hover { background: #f5f3ff; }
+  #todoBox .todo h3 { margin-top: 6px; }
+  #todayList li.more { justify-content: center; background: #f8fafc; }
   .bignums { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 6px 0 14px; }
   .bignum { border: 2px solid var(--line); border-radius: 16px; padding: 14px 16px; background: #fff; cursor: pointer; text-align: left; font: inherit; color: var(--ink); }
   .bignum .n { font-size: 34px; font-weight: 800; margin-right: 6px; }
@@ -159,7 +165,7 @@
   .chip.on { background: #6d28d9; color: #fff; border-color: #6d28d9; }
   #saveBar { margin: 0 0 10px; padding: 8px 14px; border-radius: 12px; font-size: 14px; font-weight: 600; }
   #saveBar.ok { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
-  #saveBar.bad { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; cursor: pointer; }
+  #saveBar.bad { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; cursor: pointer; } /* avviso, non allarme */
   #moreSettings > summary { cursor: pointer; font-weight: 800; font-size: 17px; }
   #personCard .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 8px 0 16px; }
   #personCard .tile { border: 1px solid var(--line); border-radius: 14px; padding: 12px; text-align: center; }
@@ -192,7 +198,9 @@
 
   button.big { font-size: 18px; padding: 14px 22px; border-radius: 14px; }
   body[data-view="report"] #report { display: block !important; }
-  body.hasdata[data-view="oggi"] #results, body.hasdata[data-view="mese"] #results { display: block !important; }
+  body.hasdata[data-view="mese"] #results { display: block !important; }
+  /* prima apertura: solo il modulo "Prepariamo la tua azienda" */
+  body:not([data-view]) #emptyHint { display: none !important; }
   body:not(.hasdata)[data-view="mese"] #emptyHint { display: block !important; }
   body[data-view="qr"] #reportLinkCard { display: block !important; }
   body[data-view="oggi"] #results .tabs, body[data-view="dipendenti"] #results .tabs, body[data-view="dipendenti"] #results .stats { display: none !important; }
@@ -286,7 +294,7 @@
       <div class="steps3">
         <div><b class="n">📷</b>Apri <b>Cartellino</b> e tocca <b>INQUADRA IL QR</b></div>
         <div><b class="n">✅</b><b>ENTRATA</b> quando arrivi,<br><b>USCITA</b> quando vai via<br><span style="font-size:14px">(anche pausa e pranzo)</span></div>
-        <div><b class="n">📤</b>A fine mese:<br><b>Invia report</b> all'ufficio</div>
+        <div id="sheetStep3"><b class="n">📤</b>A fine mese:<br><b>Invia report</b> all'ufficio</div>
       </div>
       <p class="reportto hidden" id="sheetReportTo"></p>
       <p class="first" id="sheetFirst"><b>La prima volta:</b> tocca l'<b>INVITO</b> che ti ha mandato l'azienda (WhatsApp): Cartellino si attiva già con i tuoi dati.</p>
@@ -347,9 +355,21 @@
 
 
 
+  <div class="card hidden noprint" id="folderWarn" style="border:2px solid #f59e0b;background:#fffbeb">
+    ⚠️ <b>I tuoi dati sono solo in questo browser.</b> Collega la <b>cartella dei dati</b> (Desktop o Google Drive): se il computer si rompe non perdi niente.
+    <button class="primary btn-small" id="folderWarnBtn">📁 Collega adesso</button>
+  </div>
+  <section class="card hidden noprint" id="startCard">
+    <h2>🚀 Primi passi</h2>
+    <p class="muted" style="margin:0">Poche cose da fare una volta sola. Si spuntano da sole.</p>
+    <ol id="startList"></ol>
+  </section>
+
   <section class="card hidden noprint" id="todayCard">
     <h2 id="todayTitle">📋 Oggi</h2>
     <div class="bignums" id="todayCount"></div>
+    <div id="todoBox"></div>
+    <h3 id="peopleTitle" style="margin:16px 0 0;font-size:17px">👷 Le persone</h3>
     <ul id="todayList"></ul>
     <p class="note" id="todayNote" style="margin:8px 0 0"></p>
   </section>
@@ -359,16 +379,6 @@
     <ul id="autoNewsList"></ul>
   </section>
 
-  <section class="card hidden noprint" id="startCard">
-    <h2>🚀 Primi passi</h2>
-    <p class="muted" style="margin:0">Poche cose da fare una volta sola. Si spuntano da sole.</p>
-    <ol id="startList"></ol>
-  </section>
-
-  <div class="card hidden noprint" id="folderWarn" style="border:2px solid #f59e0b;background:#fffbeb">
-    ⚠️ <b>I tuoi dati sono solo in questo browser.</b> Collega la <b>cartella dei dati</b> (Desktop o Google Drive): se il computer si rompe non perdi niente.
-    <button class="primary btn-small" id="folderWarnBtn">📁 Collega adesso</button>
-  </div>
 
   <section class="card hidden noprint" id="folderCard">
     <h2>📁 Cartella dei dati</h2>
@@ -431,11 +441,9 @@
 
 
 
-  <details class="card noprint hidden" id="moreSettings">
-    <summary>⚙️ Altre impostazioni (luoghi di lavoro, report a mano, copie)</summary>
   <section class="card hidden noprint" id="places">
-    <h2>📍 Luoghi di lavoro</h2>
-    <p class="sec-note">Un cartello per ogni sede, cantiere o mezzo. Nessuno lo può falsificare.</p>
+    <h2>📍 Luoghi e 🚚 mezzi</h2>
+    <p class="sec-note">Un cartello per ogni sede, cantiere o mezzo (camion, furgone, taxi). Nessuno lo può falsificare.</p>
     <div id="placesLocked" class="note">Scrivi prima la tua password nel riquadro "I report dei dipendenti".</div>
     <div id="placesBox" class="hidden">
       <label class="note" style="display:block;margin:6px 0"><input type="checkbox" id="optInvitati">
@@ -470,6 +478,8 @@
       <div class="tablewrap"><table id="tPlaces"></table></div>
     </div>
   </section>
+  <details class="card noprint hidden" id="moreSettings">
+    <summary>⚙️ Altre impostazioni (report a mano, cartella dei dati, copie)</summary>
   <section class="card noprint" id="reportLinkCard" style="display:none">
     <div class="row" style="justify-content:space-between">
       <div><h2 style="margin:0">📥 Report a mano, cartella dei dati e copie</h2>
@@ -510,15 +520,15 @@
   <section class="card hidden" id="results">
     <div class="row" id="monthBar" style="justify-content:space-between;align-items:center">
       <label style="font-size:20px;font-weight:800">📅 <select id="month" style="width:auto;font-size:18px;font-weight:700"></select></label>
-      <div class="row noprint" style="align-items:center">
-        <button class="primary big" id="sendBtn">✉️ Manda TUTTO al consulente</button>
-        <span class="note">Altri formati:</span>
-        <button class="btn-small" id="xlsxBtn">📊 Scarica Excel</button>
-        <button class="btn-small" id="payBtn" title="Da importare nel programma paghe del consulente (Buffetti, Zucchetti, TeamSystem...)">📄 File per programma paghe</button>
-        <button class="btn-small" id="pdfBtn">📄 PDF</button>
-      </div>
     </div>
     <div id="monthCheck" class="noprint"></div>
+    <div class="row noprint" id="sendRow" style="align-items:center;margin:4px 0 14px">
+      <button class="primary big" id="sendBtn">✉️ Manda TUTTO al consulente</button>
+      <span class="note">Altri formati:</span>
+      <button class="btn-small" id="xlsxBtn">📊 Scarica Excel</button>
+      <button class="btn-small" id="payBtn" title="Da importare nel programma paghe del consulente (Buffetti, Zucchetti, TeamSystem...)">📄 File per programma paghe</button>
+      <button class="btn-small" id="pdfBtn">📄 PDF</button>
+    </div>
     <div class="stats" id="stats"></div>
     <div class="tabs noprint" role="tablist">
       <button data-tab="dash" class="active">🏠 Cruscotto</button>
@@ -4391,7 +4401,7 @@ var qrcode = function() {
   const DEFAULT_APP_URL = "https://digitalvalut.github.io/cartellino/";
   const DEFAULT_LICENZE_URL = "https://digitalvalut.github.io/cartellino/licenze.json";
   const DEFAULT_CASSETTA_URL = "https://cartellino-cassetta.burbeng78.workers.dev";
-  const AREA_VERSION = "202611281438"; // sostituito quando si crea il pacchetto
+  const AREA_VERSION = "202611301039"; // sostituito quando si crea il pacchetto
   const COLORS = ["0F62FE", "15803D", "B91C1C", "7C3AED", "C2410C", "0F172A"];
   const MAX_FILE_MB = 20;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -4876,7 +4886,7 @@ var qrcode = function() {
     const decided = d.leaves.filter((l) => l.valid && shown(l.cf) && dec[l.id]).sort((a, b) => (dec[b.id].at || "").localeCompare(dec[a.id].at || "")).slice(0, 5);
     const monthStart = thisMonth + "-01";
     const noReport = cfs.filter((cf) => !(pe[cf] && pe[cf].uscito) && (!d.lastReport.get(cf) || ymd(new Date(d.lastReport.get(cf))) < monthStart));
-    const todo = [];
+    const todo = [], history = []; // history = decisioni gia' prese: si vedono solo se il datore apre il riquadro
     const ovs = L.leaveOverlaps(d.leaves, dec);
     const ovText = (l) => {
       const others = ovs.get(l.id) || [];
@@ -4917,11 +4927,11 @@ var qrcode = function() {
         <span style="flex:1"></span><button class="btn-small" data-person="${esc(c.cf)}">Apri la cartella</button></li>`);
     }
     for (const l of (d.cancelledLeaves || []).filter((x) => shown(x.cf) && String(x.cancelledAt || "").slice(0, 10) >= recentCancel)) {
-      todo.push(`<li class="done"><span class="pill">↩️ Annullata dal dipendente</span> ${esc(nameOf(l.cf))} — ${esc(LEAVE_LABEL[l.type] || l.type)} dal ${fmtDate(l.startDate)} al ${fmtDate(l.endDate)}${dec[l.id] && dec[l.id].esito === "APPROVATA" ? " (era approvata)" : ""}</li>`);
+      history.push(`<li class="done"><span class="pill">↩️ Annullata dal dipendente</span> ${esc(nameOf(l.cf))} — ${esc(LEAVE_LABEL[l.type] || l.type)} dal ${fmtDate(l.startDate)} al ${fmtDate(l.endDate)}${dec[l.id] && dec[l.id].esito === "APPROVATA" ? " (era approvata)" : ""}</li>`);
     }
     for (const l of decided) {
       const ok = dec[l.id].esito === "APPROVATA";
-      todo.push(`<li class="done"><span class="pill ${ok ? "ok" : "bad"}">${ok ? "✓ Approvata" : "✗ Rifiutata"}</span> ${esc(nameOf(l.cf))} — ${esc(LEAVE_LABEL[l.type] || l.type)} dal ${fmtDate(l.startDate)} al ${fmtDate(l.endDate)}</li>`);
+      history.push(`<li class="done"><span class="pill ${ok ? "ok" : "bad"}">${ok ? "✓ Approvata" : "✗ Rifiutata"}</span> ${esc(nameOf(l.cf))} — ${esc(LEAVE_LABEL[l.type] || l.type)} dal ${fmtDate(l.startDate)} al ${fmtDate(l.endDate)}</li>`);
     }
     const ob = outbox();
     const outCfs = Object.keys(ob).filter((cf) => (ob[cf] || []).length);
@@ -4929,7 +4939,8 @@ var qrcode = function() {
       `<li style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:6px 0"><b>${esc(nameOf(cf))}</b><span class="note">${ob[cf].map((x) => esc(describe(x))).join(" · ")}</span>
        <span style="flex:1"></span><button class="primary btn-small" data-act="send" data-cf="${esc(cf)}">📤 Invia ${ob[cf].length === 1 ? "la risposta" : `le ${ob[cf].length} risposte`}</button></li>`).join("")}</ul>
        <p class="note" style="margin:6px 0 0">Un solo messaggio per dipendente: lo tocca e il suo telefono si aggiorna.</p></div>` : "";
-    const todoHtml = outHtml + `<div class="todo"><h3>📋 Da fare</h3>${todo.length ? `<ul>${todo.join("")}</ul>` : '<p class="ok" style="margin:0">✓ Tutto in ordine: niente da fare.</p>'}</div>`;
+    const todoHtml = outHtml + `<div class="todo"><h3>📋 Da fare</h3>${todo.length ? `<ul>${todo.join("")}</ul>` : '<p class="ok" style="margin:0;font-size:17px">✓ Niente da decidere.</p>'}`
+      + (history.length ? `<details class="hist" style="margin-top:10px"><summary class="note" style="cursor:pointer">🕘 Ultime decisioni (${history.length})</summary><ul>${history.join("")}</ul></details>` : "") + `</div>`;
     const nTodo = pending.length + outCfs.length;
     $("badgeOggi").textContent = nTodo;
     $("badgeOggi").classList.toggle("hidden", !nTodo);
@@ -5089,39 +5100,62 @@ var qrcode = function() {
     const name = (cf) => esc(d.names.get(cf) || cf);
     const items = [];
     for (const l of d.leaves.filter((x) => x.valid && shown(x.cf) && !dec[x.id] && L.leaveDaysInMonth(x.startDate, x.endDate, m) > 0)) {
-      items.push({ text: `<b>${name(l.cf)}</b> ha chiesto <b>${esc((LEAVE_LABEL[l.type] || l.type).toLowerCase())}</b> dal ${fmtDate(l.startDate)} al ${fmtDate(l.endDate)}: devi ancora decidere.`,
+      items.push({ group: "decidi", text: `<b>${name(l.cf)}</b> ha chiesto <b>${esc((LEAVE_LABEL[l.type] || l.type).toLowerCase())}</b> dal ${fmtDate(l.startDate)} al ${fmtDate(l.endDate)}: devi ancora decidere.`,
         btns: `<button class="btn-ok" data-act="approve" data-id="${esc(l.id)}" data-cf="${esc(l.cf)}">✓ Approva</button><button class="btn-no" data-act="reject" data-id="${esc(l.id)}" data-cf="${esc(l.cf)}">✗ Rifiuta</button>` });
     }
     for (const c of serviceAsks().filter((x) => x.date.startsWith(m))) {
-      items.push({ text: `<b>${name(c.cf)}</b>, ${fmtDate(c.date)}: è uscito da <b>${esc(c.outPlace)}</b> alle ${esc(c.outTime)} ed è entrato a <b>${esc(c.inPlace)}</b> alle ${esc(c.inTime)}. Era per lavoro?`,
+      items.push({ group: "decidi", text: `<b>${name(c.cf)}</b>, ${fmtDate(c.date)}: è uscito da <b>${esc(c.outPlace)}</b> alle ${esc(c.outTime)} ed è entrato a <b>${esc(c.inPlace)}</b> alle ${esc(c.inTime)}. Era per lavoro?`,
         btns: `<button class="btn-ok" data-act="svc-yes" data-id="${esc(c.key)}" data-cf="${esc(c.cf)}">✓ Sì, conta il viaggio</button><button class="btn-no" data-act="svc-no" data-id="${esc(c.key)}" data-cf="${esc(c.cf)}">No</button>` });
     }
     for (const t of shifts.filter((x) => x.anomaly && !x.manual && shown(x.cf) && !isSeen(shiftKey(x)))) {
       const k = esc(shiftKey(t)), ids = `data-id="${k}" data-cf="${esc(t.cf)}" data-date="${esc(t.date)}" data-in="${esc(t.in)}" data-out="${esc(t.out)}"`;
-      let what, fix = "";
+      let what, fix = "", group = "turni";
       if (t.correction && /da confermare/.test(t.anomaly)) {
         what = `dice di essere uscito alle <b>${esc(t.out)}</b> (aveva dimenticato di timbrare)`;
+        group = "decidi";
         fix = `<button class="btn-ok" data-act="corr-ok" data-id="${esc(t.correction)}" data-cf="${esc(t.cf)}">✓ Accetta</button><button class="btn-no" data-act="corr-no" data-id="${esc(t.correction)}" data-cf="${esc(t.cf)}">✗ Rifiuta</button>`;
       } else if (!t.out) {
         what = `è entrato alle <b>${esc(t.in)}</b> ma <b>non ha timbrato l'uscita</b>`;
+        group = "ore";
         fix = `<button class="btn-ok" data-act="fixout" ${ids}>✍️ Scrivo io l'ora di uscita</button>`;
       } else if (!t.in) {
         what = `è uscito alle <b>${esc(t.out)}</b> ma <b>non ha timbrato l'entrata</b>`;
+        group = "ore";
         fix = `<button class="btn-ok" data-act="fixin" ${ids}>✍️ Scrivo io l'ora di entrata</button>`;
       } else what = `${esc(t.in)}–${esc(t.out)}: ${esc(t.anomaly.charAt(0).toLowerCase() + t.anomaly.slice(1))}`;
-      items.push({ text: `<b>${name(t.cf)}</b>, ${fmtDate(t.date)}: ${what}.`, btns: `${fix}<button class="btn-small" data-act="seen" data-id="${k}">👍 Va bene così</button>` });
+      items.push({ group, seen: shiftKey(t), text: `<b>${name(t.cf)}</b>, ${fmtDate(t.date)}: ${what}.`, btns: `${fix}<button class="btn-small" data-act="seen" data-id="${k}">👍 Va bene così</button>` });
     }
-    for (const i of issues) items.push({ text: `<b>${name(i.cf)}</b>: ${esc(i.text)}`, btns: `<button class="btn-small" data-act="seen" data-id="${esc(issueKey(i))}">👍 Ho visto</button>` });
+    for (const i of issues) items.push({ group: "avvisi", seen: issueKey(i), text: `<b>${name(i.cf)}</b>: ${esc(i.text)}`, btns: `<button class="btn-small" data-act="seen" data-id="${esc(issueKey(i))}">👍 Ho visto</button>` });
     return items;
   }
+  const MC_GROUPS = [
+    ["decidi", "📝 Da decidere (ferie, permessi, uscite dimenticate, viaggi)", false],
+    ["ore", "✍️ Uscite o entrate non timbrate", false],
+    ["turni", "🔎 Turni da controllare (troppe ore, km, posizione)", true],
+    ["avvisi", "🛡️ Avvisi di sicurezza (anti-frode)", true],
+  ];
   function renderMonthCheck(m, shifts, issues) {
     const items = monthChecks(m, shifts, issues);
     state.checkCount = items.length;
-    $("monthCheck").innerHTML = !items.length
-      ? `<div class="mc ok">✅ <b>${esc(monthLabel(m))}: mese controllato, tutto a posto.</b> Puoi mandarlo al consulente.</div>`
-      : `<div class="mc"><b style="font-size:18px">🔎 Prima di mandarlo al consulente: ${items.length} ${items.length === 1 ? "cosa da guardare" : "cose da guardare"}</b>
-          <span class="note">(una alla volta: quando decidi, passa alla prossima)</span>
-          <div class="item">${items[0].text}</div><div class="row">${items[0].btns}</div></div>`;
+    state.mcItems = items;
+    $("sendBtn").classList.toggle("go", !items.length);
+    const head = `<b style="font-size:18px">🔎 Prima di mandarlo al consulente: ${items.length} ${items.length === 1 ? "cosa da guardare" : "cose da guardare"}</b>`;
+    if (!items.length) { state.mcGroup = ""; $("monthCheck").innerHTML = `<div class="mc ok">✅ <b>${esc(monthLabel(m))}: mese controllato, tutto a posto.</b> Puoi mandarlo al consulente.</div>`; return; }
+    if (state.mcGroup && !items.some((x) => x.group === state.mcGroup)) state.mcGroup = "";
+    // poche cose: una alla volta; tante: prima i GRUPPI (si guardano uno alla volta o "Ho visto tutti")
+    if (items.length <= 5 || state.mcGroup) {
+      const list = state.mcGroup ? items.filter((x) => x.group === state.mcGroup) : items;
+      const back = state.mcGroup ? ` <button class="btn-small" data-act="mc-back">‹ Torna ai gruppi</button>` : "";
+      $("monthCheck").innerHTML = `<div class="mc">${head} <span class="note">(una alla volta: quando decidi, passa alla prossima${state.mcGroup ? ` · in questo gruppo: ${list.length}` : ""})</span>${back}
+          <div class="item">${list[0].text}</div><div class="row">${list[0].btns}</div></div>`;
+      return;
+    }
+    $("monthCheck").innerHTML = `<div class="mc">${head} <span class="note">(divise per tipo)</span>` + MC_GROUPS.map(([g, label, bulk]) => {
+      const n = items.filter((x) => x.group === g).length;
+      if (!n) return "";
+      return `<div class="grp"><b class="n">${n}</b><span style="flex:1">${label}</span>
+        <button class="btn-small" data-act="mc-open" data-id="${g}">Guarda una alla volta</button>${bulk ? ` <button class="btn-small" data-act="seen-all" data-id="${g}">👍 Ho visto tutti</button>` : ""}</div>`;
+    }).join("") + `</div>`;
   }
   function serviceAsks() {
     if (!state.data) return [];
@@ -5204,6 +5238,7 @@ var qrcode = function() {
   document.addEventListener("click", (e) => {
     const g = e.target.closest("[data-goto]");
     if (!g) return;
+    if (document.body.dataset.view !== "mese") setView("mese");
     const tab = document.querySelector(`.tabs button[data-tab="${g.dataset.goto}"]`);
     if (tab) tab.click();
   });
@@ -5216,6 +5251,21 @@ var qrcode = function() {
       const { act, id, cf } = b.dataset;
       const pv = people()[cf];
       const who = (state.data && state.data.names.get(cf)) || (pv && pv.invito ? `${pv.invito.cognome} ${pv.invito.nome}` : cf);
+      if (act === "mc-open" || act === "mc-back") {
+        state.mcGroup = act === "mc-open" ? id : "";
+        safeRender();
+        return;
+      }
+      if (act === "seen-all") {
+        const n = (state.mcItems || []).filter((x) => x.group === id && x.seen).length;
+        if (!confirm(`Segnare come visti tutti i ${n} avvisi di questo gruppo? Non si cancella niente: restano scritti.`)) return;
+        const dd = decisions(), at = new Date().toISOString();
+        for (const x of state.mcItems || []) if (x.group === id && x.seen) dd["visto:" + x.seen] = { esito: "VISTO", at };
+        saveJson(DEC_STORE, dd);
+        state.mcGroup = "";
+        safeRender();
+        return;
+      }
       if (act === "seen") {
         const dd = decisions();
         dd["visto:" + id] = { esito: "VISTO", at: new Date().toISOString() };
@@ -5329,6 +5379,9 @@ var qrcode = function() {
     qr.make();
     $("qrBox").innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
     $("sheetPlace").textContent = "📍 " + sede.nome;
+    $("sheetStep3").innerHTML = state.company.cassetta
+      ? `<b class="n">📬</b>Tutto arriva<br><b>da solo</b> all'ufficio`
+      : `<b class="n">📤</b>A fine mese:<br><b>Invia report</b> all'ufficio`;
     $("sheetFirst").innerHTML = state.company.soloInvitati
       ? `<b>La prima volta:</b> tocca l'<b>INVITO</b> che ti ha mandato l'azienda (WhatsApp): Cartellino si attiva già con i tuoi dati.`
       : `<b>La prima volta:</b> inquadra questo QR con la <b>fotocamera</b> del telefono e tocca il link (iPhone: "Aggiungi alla schermata Home"). Ti registri una sola volta.`;
@@ -5874,7 +5927,9 @@ Scrivi l'email del consulente in ⚙️ Impostazioni → "Orario di lavoro e con
     const st = personToday(cf, !!v.senzaTelefono);
     const month = romeToday().slice(0, 7);
     const sum = d ? (L.monthlySummary(state.shifts.filter((x) => x.cf === cf), countedLeaves().filter((l) => l.cf === cf), month, rules(), (state.permits || []).filter((x) => x.cf === cf))[0] || null) : null;
-    const shifts = (state.shifts || []).filter((x) => x.cf === cf).sort((a, b) => (b.date + (b.in || "")).localeCompare(a.date + (a.in || ""))).slice(0, 15);
+    const shifts = (state.shifts || []).filter((x) => x.cf === cf).sort((a, b) => (b.date + (b.in || "")).localeCompare(a.date + (a.in || "")));
+    const allShifts = shifts.length;
+    shifts.splice(state.personAll === cf ? 62 : 7);
     const leaves = d ? d.leaves.filter((l) => l.cf === cf).sort((a, b) => String(b.startDate).localeCompare(String(a.startDate))) : [];
     const cancelledMine = d ? (d.cancelledLeaves || []).filter((l) => l.cf === cf) : [];
     const ids = `data-cf="${esc(cf)}"`;
@@ -5908,6 +5963,7 @@ Scrivi l'email del consulente in ⚙️ Impostazioni → "Orario di lavoro e con
       ${leaves.length || cancelledMine.length ? `<div class="tablewrap"><table><tbody>${leaves.map((l) => `<tr><td><b>${esc(LEAVE_LABEL[l.type] || l.type)}</b></td><td>dal ${esc(fmtDate(l.startDate))} al ${esc(fmtDate(l.endDate))}</td><td>${decisionCell(l)}</td></tr>`).join("")}${cancelledMine.map((l) => `<tr style="color:#94a3b8"><td><s>${esc(LEAVE_LABEL[l.type] || l.type)}</s></td><td><s>dal ${esc(fmtDate(l.startDate))} al ${esc(fmtDate(l.endDate))}</s></td><td>↩️ Annullata dal dipendente</td></tr>`).join("")}</tbody></table></div>` : `<p class="note">Nessuna richiesta.</p>`}
       <h3>🕐 Ultime timbrature</h3>
       ${shifts.length ? `<div class="tablewrap"><table><thead><tr><th>Giorno</th><th>Entrata</th><th>Uscita</th><th>Ore</th><th>Luogo</th><th></th></tr></thead><tbody>${shifts.map((x) => `<tr class="${x.anomaly ? "anom" : ""}"><td>${esc(fmtDate(x.date))}</td><td>${esc(x.in || "—")}</td><td>${esc(x.out || "—")}</td><td>${x.minutes != null ? fm(x.minutes) : ""}</td><td>${x.route ? placeCell(x) : esc(x.place || "")}</td><td>${x.manual ? `<span class="pill warn">✍️ scritto da te</span>` : x.anomaly ? (isSeen(shiftKey(x)) ? `<span class="pill ok">👍 controllato</span>` : `<span class="pill warn">${esc(x.anomaly)}</span>`) : ""}</td></tr>`).join("")}</tbody></table></div>` : `<p class="note">Nessuna timbratura ancora.</p>`}
+      ${allShifts > shifts.length ? `<p style="margin:6px 0 0"><button class="btn-small" data-pshowall="${esc(cf)}">📅 Mostra tutto (${Math.min(allShifts, 62)} turni)</button></p>` : ""}
       <h3>⚙️ Azioni</h3>
       <div class="acts">
         ${!v.senzaTelefono && !v.uscito && v.invito ? `<button class="btn-small" data-staff="resend" ${ids}>📨 Rimanda invito</button>` : ""}
@@ -6010,7 +6066,13 @@ Scrivi l'email del consulente in ⚙️ Impostazioni → "Orario di lavoro e con
       staff.set(cf, { name, noPhone: !!v.senzaTelefono });
     }
     if (d) for (const [cf, name] of d.names) if (!staff.has(cf) && !(pe[cf] && (pe[cf].eliminato || pe[cf].uscito || pe[cf].nascosto))) staff.set(cf, { name, noPhone: false });
-    if (!staff.size) { card.classList.add("hidden"); return; }
+    $("peopleTitle").classList.toggle("hidden", !staff.size);
+    if (!staff.size) {
+      // nessun dipendente attivo: restano solo "Da fare" e le risposte da mandare (se ci sono dati)
+      $("todayCount").innerHTML = ""; $("todayList").innerHTML = ""; $("todayNote").innerHTML = "";
+      card.classList.toggle("hidden", !state.data);
+      return;
+    }
     const rows = [];
     let nIn = 0, nOut = 0, nNone = 0, nAway = 0, nLate = 0;
     const lateNames = [];
@@ -6030,14 +6092,31 @@ Scrivi l'email del consulente in ⚙️ Impostazioni → "Orario di lavoro e con
       + big("none", nNone + nLate ? "r" : "", nNone + nLate, nNone + nLate === 1 ? "non ha timbrato" : "non hanno timbrato")
       + big("todo", nTodo ? "y" : "", nTodo, "da decidere")
       + `<p class="note" style="grid-column:1/-1;margin:0">${[nOut && `🔴 ${nOut} ${nOut === 1 ? "uscito" : "usciti"}`, nAway && `🏖️ ${nAway} ${nAway === 1 ? "assente" : "assenti"}`, nLate && `⚠️ ${nLate} in ritardo`].filter(Boolean).join(" · ")}</p>`;
-    const show = (k) => !f || f === "todo" || (f === "in" ? k === "in" : k === "none" || k === "late");
-    $("todayList").innerHTML = rows.filter((r) => show(r.kind)).map((r) => r.html).join("") || `<li class="note">Nessuno.</li>`;
+    const show = (k) => !f || f === "todo" || (f === "in" ? k === "in" : f === "out" ? k === "out" : k === "none" || k === "late");
+    let list = rows.filter((r) => show(r.kind));
+    let more = "";
+    if (!f && staff.size > 12) {
+      // tanti dipendenti: in vista solo chi e' al lavoro, in ritardo o fuori; gli altri con un clic
+      const hid = (k) => list.filter((r) => r.kind === k).length;
+      const nn = hid("none"), no = hid("out");
+      list = list.filter((r) => r.kind !== "none" && r.kind !== "out");
+      more = (nn ? `<li class="more"><button type="button" class="btn-small" data-tfilter="none">👀 Mostra i ${nn} che non hanno ancora timbrato</button></li>` : "")
+        + (no ? `<li class="more"><button type="button" class="btn-small" data-tfilter="out">🔴 Mostra i ${no} già usciti</button></li>` : "");
+    }
+    $("todayList").innerHTML = (list.map((r) => r.html).join("") + more) || `<li class="note">Nessuno.</li>`;
     $("todayNote").innerHTML = state.company.cassetta
       ? `📬 Si aggiorna da solo ogni minuto.${AUTO.lastAt ? " Ultimo aggiornamento: " + esc(new Date(AUTO.lastAt).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })) + "." : ""}`
       : `Si aggiorna quando arrivano i report. Per vederlo <b>in tempo reale</b> accendi "📬 Ricevi tutto in automatico" in Impostazioni.`;
     card.classList.remove("hidden");
   }
   window.__cartellinoToday = () => renderToday(); // test automatici
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-pshowall]");
+    if (!b) return;
+    state.personAll = b.dataset.pshowall;
+    renderPerson();
+  });
+  try { $("todoBox").appendChild($("dash")); } catch { /* niente */ } // "Da decidere" subito sotto i numeri
   /** Quante cose deve decidere il datore (ferie/permessi, uscite dimenticate). */
   function todoCount() {
     const d = state.data;
@@ -6054,6 +6133,13 @@ Scrivi l'email del consulente in ⚙️ Impostazioni → "Orario di lavoro e con
     if (k === "todo") { const t = $("dash"); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); }
   });
   window.__cartellinoView = (v) => setView(v); // test automatici
+  // elenco dipendenti: un clic su TUTTA la riga apre la cartella
+  document.addEventListener("click", (e) => {
+    const tr = e.target.closest("#tStaff tbody tr");
+    if (!tr || e.target.closest("a, button, input")) return;
+    const a = tr.querySelector("[data-person]");
+    if (a) a.click();
+  });
 
   // ---------------------------------------------------------- avviso breve in basso
   function toast(text) {
@@ -6232,9 +6318,9 @@ Scrivi l'email del consulente in ⚙️ Impostazioni → "Orario di lavoro e con
     const anyStaff = Object.values(people()).some((v) => v && v.invito && !v.eliminato);
     return [
       { id: "folder", done: !!(FOLDER && FOLDER.ok), t: "📁 Collega la cartella dei dati (mai più dati persi)", b: "Collega" },
-      { id: "sos", done: !!c.recupero, t: "🆘 Stampa il foglio di emergenza (password persa)", b: "Vai" },
-      { id: "sheet", done: !!c.cartelloStampato, t: "🖨️ Stampa il cartello \"TIMBRA QUI\" e appendilo", b: "Vai" },
-      { id: "staff", done: anyStaff, t: "👷 Crea il primo dipendente e mandagli l'invito", b: "Vai" },
+      { id: "sos", done: !!c.recupero, t: "🆘 Stampa il foglio di emergenza (password persa)", b: "Crealo" },
+      { id: "sheet", done: !!c.cartelloStampato, t: "🖨️ Stampa il cartello \"TIMBRA QUI\" e appendilo", b: "🖨️ Stampa" },
+      { id: "staff", done: anyStaff, t: "👷 Crea il primo dipendente e mandagli l'invito", b: "Crea" },
       { id: "auto", done: !!c.cassetta || !!c.cassettaNo, t: "📬 Ricevi tutto in automatico (consigliato: nessuno deve mandare niente)", b: "Accendi", no: true },
     ];
   }
@@ -6254,7 +6340,12 @@ Scrivi l'email del consulente in ⚙️ Impostazioni → "Orario di lavoro e con
     if (id === "auto") { setView("qr"); $("autoCard").scrollIntoView({ behavior: "smooth" }); if (!$("optAuto").checked) $("optAuto").click(); return; }
     if (id === "folder") return $("folderWarnBtn").onclick();
     if (id === "sos") { setView("qr"); $("sosCard").scrollIntoView({ behavior: "smooth" }); return; }
-    if (id === "sheet") { setView("qr"); return; }
+    if (id === "sheet") {
+      const back = document.body.dataset.view || "oggi";
+      setView("qr"); // il cartello si stampa dalla sua pagina…
+      setTimeout(() => { $("printBtn").click(); setView(back); toast("🖨️ Cartello mandato alla stampante: appendilo all'ingresso."); }, 150); // …e si torna dove eri
+      return;
+    }
     if (id === "staff") { $("staffCard").scrollIntoView({ behavior: "smooth" }); $("newNome").focus(); }
   });
 
@@ -6580,14 +6671,14 @@ Digital Valut non ne ha una copia.</p>
       return true;
     };
     table($("tStaff"),
-      [{ t: "Dipendente" }, { t: "Oggi" }, { t: "Ferie" }, { t: "Stato" }, { t: "" }],
+      [{ t: "Dipendente" }, { t: "Oggi" }, { t: "Ferie" }, { t: "Stato" }],
       all.filter(pass).map(([cf, v]) => {
         const ids = `data-cf="${esc(cf)}"`;
         const last = state.data && state.data.lastReport.get(cf);
         const stato = v.nascosto ? `<span class="pill warn">Tolto dall'elenco</span>`
           : v.uscito ? `<span class="pill bad">Uscito il ${esc(new Date(v.uscito).toLocaleDateString("it-IT"))}</span>`
           : v.senzaTelefono ? `<span class="pill warn">📝 Senza telefono</span>`
-          : active.has(cf) ? `<span class="pill ok">✅ Attivo</span>${last ? `<br><span class="note">ultimo invio ${esc(fmtDateTime(last))}</span>` : ""}`
+          : active.has(cf) ? `<span class="pill ok" title="${last ? "ultimo invio " + esc(fmtDateTime(last)) : ""}">✅ Attivo</span>`
           : `<span class="pill warn">⏳ Invito mandato</span>`;
         const today = v.uscito || v.nascosto ? "" : personToday(cf, !!v.senzaTelefono);
         const fer = ferieOf(cf);
@@ -6595,8 +6686,7 @@ Digital Valut non ne ha una copia.</p>
           `<a href="#" data-person="${esc(cf)}"><b>${esc(v.invito.cognome)} ${esc(v.invito.nome)}</b></a> ${saldoPill(cf)}<br><span class="note">${esc(v.mansione || v.invito.mansione || (state.data ? [...state.data.attendances].reverse().find((a) => a.cf === cf && a.task)?.task || "" : ""))}${v.mansioneAt ? " (cambiata)" : ""} · ${esc(cf)}</span>`,
           today ? `${today.icon} ${today.text}` : "",
           fer ? `🏖️ ${fer.left}` : "",
-          stato,
-          `<button class="btn-small" data-person="${esc(cf)}">Apri ›</button>`,
+          stato + ` <span class="note" aria-hidden="true">›</span>`,
         ] };
       }),
       "Nessun dipendente: crea il primo qui sopra.");
