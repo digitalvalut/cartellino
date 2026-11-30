@@ -1,9 +1,7 @@
 {
   "clienti": {
     "DEMO": {
-      "stato": "attivo",
-      "scadenza": "2026-12-29",
-      "prova": true
+      "stato": "attivo"
     },
     "PROVA2026": {
       "stato": "attivo",
