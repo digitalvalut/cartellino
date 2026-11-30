@@ -168,6 +168,7 @@
   #saveBar.ok { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
   #saveBar.bad { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; cursor: pointer; } /* avviso, non allarme */
   #moreSettings > summary { cursor: pointer; font-weight: 800; font-size: 17px; }
+  #startList li.done { display: none; } /* Primi passi: in vista solo quello che resta da fare */
   #personCard .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 8px 0 16px; }
   #personCard .tile { border: 1px solid var(--line); border-radius: 14px; padding: 12px; text-align: center; }
   #personCard .tile b { display: block; font-size: 24px; } #personCard .tile span { font-size: 13px; color: var(--ink2); }
@@ -4403,7 +4404,7 @@ var qrcode = function() {
   const DEFAULT_APP_URL = "https://digitalvalut.github.io/cartellino/";
   const DEFAULT_LICENZE_URL = "https://digitalvalut.github.io/cartellino/licenze.json";
   const DEFAULT_CASSETTA_URL = "https://cartellino-cassetta.burbeng78.workers.dev";
-  const AREA_VERSION = "202611301405"; // sostituito quando si crea il pacchetto
+  const AREA_VERSION = "202611301536"; // sostituito quando si crea il pacchetto
   const COLORS = ["0F62FE", "15803D", "B91C1C", "7C3AED", "C2410C", "0F172A"];
   const MAX_FILE_MB = 20;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -5956,14 +5957,20 @@ Scrivi l'email del consulente in ⚙️ Impostazioni → "Orario di lavoro e con
       <h3>📅 Questo mese</h3>
       <div class="tiles">
         ${tile(fm(sum && sum.minutes), "ore lavorate")}
-        ${tile(sum ? sum.days : 0, "giorni")}
-        ${tile(fm(sum && sum.str), v.bancaOre ? "straordinari (in banca ore)" : "straordinari")}
-        ${bal ? `<div class="tile" style="border-color:${bal.mese < 0 ? "#fca5a5" : "#86efac"}"><b style="color:${bal.mese < 0 ? "#b91c1c" : "#15803d"}">${fmtSaldo(bal.mese)}</b><span>saldo del mese (fino a ieri)</span></div>` : ""}
-        ${bal && bal.banca != null ? `<div class="tile" style="border-color:${bal.banca < 0 ? "#fca5a5" : "#86efac"}"><b style="color:${bal.banca < 0 ? "#b91c1c" : "#15803d"}">🏦 ${fmtSaldo(bal.banca)}</b><span>banca ore</span></div>` : ""}
-        ${tile(sum && sum.ferie ? sum.ferie : 0, "giorni di ferie")}
+        ${tile(sum ? sum.days : 0, "giorni lavorati")}
         ${fer ? `<div class="tile" style="border-color:${fer.left < 0 ? "#fca5a5" : "#bae6fd"}"><b style="color:${fer.left < 0 ? "#b91c1c" : "#0369a1"}">🏖️ ${fer.left}</b><span>ferie rimaste</span></div>` : ""}
-        ${tile(sum && sum.malattia ? sum.malattia : 0, "giorni di malattia")}
       </div>
+      <!-- il resto (per chi vuole controllare; il consulente lo riceve comunque nel file) resta chiuso -->
+      <details class="pdetails"><summary class="note" style="cursor:pointer;font-size:15px">📊 Dettagli ore (straordinari, saldo${v.bancaOre ? ", banca ore" : ""}, ferie e malattia del mese)</summary>
+      <div class="tiles">
+        ${tile(fm(sum && sum.str), "ore fuori orario (sabato, festivi o oltre il suo orario)")}
+        ${bal ? `<div class="tile" style="border-color:${bal.mese < 0 ? "#fca5a5" : "#86efac"}"><b style="color:${bal.mese < 0 ? "#b91c1c" : "#15803d"}">${fmtSaldo(bal.mese)}</b><span>${bal.mese < 0 ? "ore da recuperare" : "ore in più"} nel mese (saldo fino a ieri)</span></div>` : ""}
+        ${bal && bal.banca != null ? `<div class="tile" style="border-color:${bal.banca < 0 ? "#fca5a5" : "#86efac"}"><b style="color:${bal.banca < 0 ? "#b91c1c" : "#15803d"}">🏦 ${fmtSaldo(bal.banca)}</b><span>banca ore${v.bancaOreDal ? " (dal " + esc(fmtDate(v.bancaOreDal)) + ")" : ""}</span></div>` : ""}
+        ${tile(sum && sum.ferie ? sum.ferie : 0, "giorni di ferie nel mese")}
+        ${tile(sum && sum.malattia ? sum.malattia : 0, "giorni di malattia nel mese")}
+      </div>
+      <p class="note">Questi conti li riceve comunque il consulente nel file di fine mese.</p>
+      </details>
       ${lastConf ? `<p class="note">📝 Ore di ${esc(monthLabel(prevMonth))}: ${confirmCell(lastConf)}</p>` : ""}
       <h3>🗓️ Richieste</h3>
       ${leaves.length || cancelledMine.length ? `<div class="tablewrap"><table><tbody>${leaves.map((l) => `<tr><td><b>${esc(LEAVE_LABEL[l.type] || l.type)}</b></td><td>dal ${esc(fmtDate(l.startDate))} al ${esc(fmtDate(l.endDate))}</td><td>${decisionCell(l)}</td></tr>`).join("")}${cancelledMine.map((l) => `<tr style="color:#94a3b8"><td><s>${esc(LEAVE_LABEL[l.type] || l.type)}</s></td><td><s>dal ${esc(fmtDate(l.startDate))} al ${esc(fmtDate(l.endDate))}</s></td><td>↩️ Annullata dal dipendente</td></tr>`).join("")}</tbody></table></div>` : `<p class="note">Nessuna richiesta.</p>`}
@@ -5976,7 +5983,6 @@ Scrivi l'email del consulente in ⚙️ Impostazioni → "Orario di lavoro e con
         ${!v.uscito ? `<button class="btn-small" data-act="task" ${ids}>✏️ Cambia mansione</button>` : ""}
         ${!v.uscito ? `<button class="btn-small" data-act="left" ${ids}>🚪 Non lavora più qui</button>` : ""}
         ${v.nascosto ? `<button class="btn-small" data-act="unhide" ${ids}>Rimetti nell'elenco</button>` : v.uscito ? `<button class="btn-small" data-act="hide" ${ids}>Togli dall'elenco</button>` : ""}
-        ${v.invito ? `<button class="btn-small" data-staff="delete" ${ids}>🗑 Elimina</button>` : ""}
         ${d ? `<button class="btn-small" data-sendone="${esc(cf)}">✉️ Manda solo lui al consulente (${esc(monthLabel(state.month || romeToday().slice(0, 7)))})</button>` : ""}
       </div>
       <details class="psettings" style="border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:10px 0">
@@ -5988,6 +5994,7 @@ Scrivi l'email del consulente in ⚙️ Impostazioni → "Orario di lavoro e con
         <label class="note">ogni anno <input type="number" min="0" max="60" step="0.5" data-ferieanno="${esc(cf)}" value="${esc(v.ferieAnno || "")}" placeholder="es. 26" style="width:64px"> (si aggiungono il 1° gennaio)</label>
         <label class="note">Straordinari <select data-banca="${esc(cf)}"><option value="">💶 pagati in busta paga</option><option value="1" ${v.bancaOre ? "selected" : ""}>🏦 in banca ore (si recuperano)</option></select></label>
         </div>
+              ${v.invito ? `<p class="note" style="margin:10px 0 0">Creato per errore? <button class="btn-small" data-staff="delete" ${ids}>🗑 Elimina del tutto</button></p>` : ""}
       </details>
       <p class="note">Saldo: <b style="color:#15803d">+</b> = ha lavorato più del suo orario · <b style="color:#b91c1c">−</b> = ore da recuperare. Ferie, malattia, permessi, sabati di riposo e festivi non contano.</p>`;
     $("personCard").classList.remove("hidden");
@@ -6139,6 +6146,7 @@ Scrivi l'email del consulente in ⚙️ Impostazioni → "Orario di lavoro e con
     if (k === "todo") { const t = $("dash"); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); }
   });
   window.__cartellinoView = (v) => setView(v); // test automatici
+  document.addEventListener("click", (e) => { if (e.target.closest("[data-morefilters]")) { state.moreFilters = true; renderStaff(); } });
   // elenco dipendenti: un clic su TUTTA la riga apre la cartella
   document.addEventListener("click", (e) => {
     const tr = e.target.closest("#tStaff tbody tr");
@@ -6661,7 +6669,11 @@ Digital Valut non ne ha una copia.</p>
     // filtri: tutti / al lavoro / assenti / ore da recuperare / ore non confermate
     const FILTERS = [["", "Tutti"], ["lavoro", "🟢 Al lavoro"], ["assenti", "⚪ Non timbrato o assenti"], ["recuperare", "🔴 Ore da recuperare"], ["nonconf", "✋ Ore non confermate"]];
     const sf = state.staffFilter || "";
-    $("staffFilters").innerHTML = all.length > 3 ? FILTERS.map(([k, t]) => `<button type="button" class="chip${sf === k ? " on" : ""}" data-sfilter="${k}">${t}</button>`).join("") : "";
+    const more = state.moreFilters || sf === "recuperare" || sf === "nonconf";
+    const chip = ([k, t]) => `<button type="button" class="chip${sf === k ? " on" : ""}" data-sfilter="${k}">${t}</button>`;
+    $("staffFilters").innerHTML = all.length > 3
+      ? FILTERS.slice(0, 3).map(chip).join("") + (more ? FILTERS.slice(3).map(chip).join("") : `<button type="button" class="chip" data-morefilters="1">➕ Altri filtri</button>`)
+      : "";
     $("staffSearch").classList.toggle("hidden", all.length <= 3);
     const q = String($("staffSearch").value || "").trim().toLowerCase();
     const prevM = (() => { const t = romeToday(); return new Date(Date.UTC(Number(t.slice(0, 4)), Number(t.slice(5, 7)) - 2, 1)).toISOString().slice(0, 7); })();
@@ -6689,7 +6701,7 @@ Digital Valut non ne ha una copia.</p>
         const today = v.uscito || v.nascosto ? "" : personToday(cf, !!v.senzaTelefono);
         const fer = ferieOf(cf);
         return { cls: v.uscito || v.nascosto ? "invalid" : "", cells: [
-          `<a href="#" data-person="${esc(cf)}"><b>${esc(v.invito.cognome)} ${esc(v.invito.nome)}</b></a> ${saldoPill(cf)}<br><span class="note">${esc(v.mansione || v.invito.mansione || (state.data ? [...state.data.attendances].reverse().find((a) => a.cf === cf && a.task)?.task || "" : ""))}${v.mansioneAt ? " (cambiata)" : ""} · ${esc(cf)}</span>`,
+          `<a href="#" data-person="${esc(cf)}"><b>${esc(v.invito.cognome)} ${esc(v.invito.nome)}</b></a><br><span class="note">${esc(v.mansione || v.invito.mansione || (state.data ? [...state.data.attendances].reverse().find((a) => a.cf === cf && a.task)?.task || "" : ""))}${v.mansioneAt ? " (cambiata)" : ""} · ${esc(cf)}</span>`,
           today ? `${today.icon} ${today.text}` : "",
           fer ? `🏖️ ${fer.left}` : "",
           stato + ` <span class="note" aria-hidden="true">›</span>`,
