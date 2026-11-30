@@ -1,7 +1,8 @@
 {
   "clienti": {
     "DEMO": {
-      "stato": "attivo"
+      "stato": "attivo",
+      "dipendenti": 20
     },
     "PROVA2026": {
       "stato": "attivo",
