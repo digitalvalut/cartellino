@@ -122,6 +122,7 @@
   #nav { position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 1px solid var(--line); display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; padding: 8px 10px; }
   #nav button { border: none; background: none; border-radius: 10px; padding: 10px 14px; font-size: 15px; color: var(--ink2); }
   #nav button.active { background: var(--brand); color: #fff; }
+  #nav a.help { border-radius: 10px; padding: 10px 14px; font-size: 15px; font-weight: 700; color: #1e3a8a; background: #eff6ff; text-decoration: none; margin-left: 6px; }
   #nav .badge { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--bad); color: #fff; font-size: 12px; margin-left: 4px; }
   /* ---- aspetto 24/11/2026: piu' composto ---- */
   header { padding: 12px 24px !important; }
@@ -236,6 +237,7 @@
   <button data-view="dipendenti">👷 Dipendenti</button>
   <button data-view="mese">📅 Mese</button>
   <button data-view="qr">⚙️ Impostazioni</button>
+  <a id="helpBtn" class="help" href="https://digitalvalut.github.io/cartellino/guida.pdf" target="_blank" rel="noopener" title="Apre la guida con le foto di ogni pagina (serve internet; la stessa guida è anche sul Desktop, cartella &quot;Cartellino - guida e fogli&quot;)">❓ Aiuto</a>
 </nav>
 <main>
   <div id="saveBar" class="hidden noprint"></div>
@@ -4401,7 +4403,7 @@ var qrcode = function() {
   const DEFAULT_APP_URL = "https://digitalvalut.github.io/cartellino/";
   const DEFAULT_LICENZE_URL = "https://digitalvalut.github.io/cartellino/licenze.json";
   const DEFAULT_CASSETTA_URL = "https://cartellino-cassetta.burbeng78.workers.dev";
-  const AREA_VERSION = "202611301347"; // sostituito quando si crea il pacchetto
+  const AREA_VERSION = "202611301405"; // sostituito quando si crea il pacchetto
   const COLORS = ["0F62FE", "15803D", "B91C1C", "7C3AED", "C2410C", "0F172A"];
   const MAX_FILE_MB = 20;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -4427,6 +4429,7 @@ var qrcode = function() {
   const params = new URLSearchParams(location.search);
   const appUrl = (params.get("app") || DEFAULT_APP_URL).replace(/\/?$/, "/");
   const licenzeUrl = params.get("licenze") || DEFAULT_LICENZE_URL;
+  try { document.getElementById("helpBtn").href = licenzeUrl.replace(/licenze\.json.*$/, "guida.pdf"); } catch { /* resta il link di sempre */ }
   const cassettaUrl = (params.get("cassetta") || DEFAULT_CASSETTA_URL).replace(/\/+$/, "");
 
   const state = { company: load(), key: null, files: [], contents: [], data: null, shifts: [], month: null };
