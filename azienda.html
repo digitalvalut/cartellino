@@ -508,16 +508,17 @@
 
   <section class="card hidden noprint" id="rulesCard">
     <h2>🏢 Dati della ditta</h2>
-    <p class="sec-note">L'orario si sceglie per ogni dipendente, sotto il suo nome (pagina Dipendenti).</p>
+    <p class="sec-note">Si fa una volta sola. Le ore di lavoro di ogni persona si scrivono nella sua cartella (Dipendenti → il suo nome).</p>
       <div class="row" style="margin-top:10px;align-items:flex-end">
-        <label class="note">Avvisami se qualcuno non ha timbrato entro le<br><input id="ruleAlert" type="time" style="width:120px"></label>
-        <label class="note">Festa del patrono (gg/mm)<br><input id="rulePatrono" placeholder="es. 29/06" style="width:110px"></label>
-        <label class="note">Email del consulente (per mandargli il file)<br><input id="ruleEmail" type="email" placeholder="nome@esempio.it" style="width:260px"></label>
+        <label class="note">⏰ Avvisami se a quest'ora qualcuno non è ancora arrivato<br><input id="ruleAlert" type="time" style="width:120px"> <span class="muted">(vuoto = nessun avviso)</span></label>
+        <label class="note">🎉 Santo patrono del paese (gg/mm)<br><input id="rulePatrono" placeholder="es. 29/06" style="width:110px"></label>
+        <label class="note">✉️ Email del consulente<br><input id="ruleEmail" type="email" placeholder="nome@esempio.it" style="width:260px"></label>
         <label class="note" id="ruleReportEmailBox">Email dove i dipendenti mandano il report<br><input id="ruleReportEmail" type="email" placeholder="cartellini.ditta@gmail.com" style="width:260px"></label>
         <span class="hidden"><input id="ruleOre" type="number"><input id="ruleSabato" type="checkbox"></span>
       </div>
       <p id="ruleEmailError" class="bad" style="min-height:1.2em;margin:6px 0 0"></p>
-      <p class="note">Oltre queste ore è <b>straordinario</b>. Il sabato (se non si lavora) è tutto straordinario; domeniche e feste sono <b>ore festive</b>; le <b>notturne</b> (22-6) sono già comprese. Il consulente applica il contratto (CCNL).</p>
+      <label class="note" style="display:block;margin-top:6px"><input type="checkbox" id="optConti"> Mostrami anche i conti delle ore in più (straordinari, saldo, banca ore)</label>
+      <p class="note" style="margin:4px 0 0">Di solito non serve: le ore in più, le notti e i festivi li calcola il consulente con il contratto.</p>
   </section>
 
   <section class="card hidden" id="results">
@@ -532,6 +533,19 @@
       <button class="btn-small" id="payBtn" title="Da importare nel programma paghe del consulente (Buffetti, Zucchetti, TeamSystem...)">📄 File per programma paghe</button>
       <button class="btn-small" id="pdfBtn">📄 PDF</button>
     </div>
+    <details class="noprint" id="notesBox" style="border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0 0 14px">
+      <summary style="cursor:pointer;font-weight:800">✍️ Note per il consulente <span id="notesCount" class="note"></span></summary>
+      <p class="note" style="margin:6px 0">Quello che Cartellino non sa (trasferta, reperibilità, ore non timbrate, premi…): va nel file del consulente.</p>
+      <div class="row" style="align-items:flex-end;gap:8px;flex-wrap:wrap">
+        <label class="note">Chi<br><select id="noteCf"></select></label>
+        <label class="note">Giorno (facoltativo)<br><input id="noteDate" type="date"></label>
+        <label class="note">Ore (facoltative)<br><input id="noteOre" placeholder="es. 2 o 1:30" style="width:90px"></label>
+        <label class="note" style="flex:1;min-width:220px">Cosa<br><input id="noteText" maxlength="200" placeholder="es. trasferta a Palermo, 2 ore non timbrate, reperibilità…" style="width:100%"></label>
+        <button class="primary btn-small" id="noteAdd">Aggiungi</button>
+      </div>
+      <p id="noteError" class="bad" style="min-height:1.1em;margin:4px 0"></p>
+      <ul id="notesList" style="margin:0;padding-left:18px"></ul>
+    </details>
     <div class="stats" id="stats"></div>
     <div class="tabs noprint" role="tablist">
       <button data-tab="dash" class="active">🏠 Cruscotto</button>
@@ -4194,7 +4208,7 @@ var qrcode = function() {
    * I fogli del file per il consulente: Riepilogo, Foglio presenze (giorno per giorno), Timbrature, Note.
    * leaves: solo le assenze da contare (il chiamante toglie quelle rifiutate).
    */
-  function consultantSheets({ companyName, month, shifts, leaves, rules, permits }) {
+  function consultantSheets({ companyName, month, shifts, leaves, rules, permits, notes }) {
     leaves = dedupeLeaves(leaves);
     const r = normalizeRules(rules);
     const [y, mo] = month.split("-").map(Number);
@@ -4253,12 +4267,21 @@ var qrcode = function() {
       ["Santo patrono", r.patrono ? `${r.patrono.slice(3)}/${r.patrono.slice(0, 2)}` : "non indicato"],
       ["Come sono calcolate", "Ore in decimali (7,5 = 7 ore e 30 minuti), solo turni completi con firma digitale valida. Domeniche e festivi = ore festive. Notturne = ore tra le 22 e le 6 (già comprese nelle altre colonne)."],
       ["Da verificare", "Le regole del contratto collettivo (CCNL) le applica il consulente: questo file riporta le ore registrate."],
+      ["Part-time", "Le ore oltre l'orario di un part-time possono essere LAVORO SUPPLEMENTARE e non straordinario: lo valuta il consulente."],
+      ["Note del datore", (notes || []).length ? `${notes.length} (foglio "Note del datore")` : "nessuna"],
+    ];
+    // NOTE DEL DATORE: quello che Cartellino non puo' sapere (trasferte, reperibilita', ore non timbrate, premi...)
+    const fmtN = (d) => (/^\d{4}-\d\d-\d\d$/.test(String(d || "")) ? fmt(d) : "");
+    const noteDatore = [
+      ["Data", "Cognome e nome", "Codice fiscale", "Ore", "Cosa"],
+      ...(notes || []).map((n) => [fmtN(n.date), n.name || "Tutti", n.cf || "", n.minutes ? hoursNum(n.minutes) : null, n.text || ""]),
     ];
     return [
       { name: "Riepilogo", rows: riepilogo, widths: [26, 19, 10, 10, 12, 10, 10, 10, 9, 10, 12, 12] },
       { name: "Foglio presenze", rows: foglio, widths: [24, 19, 24, ...dates.map(() => 5), 9] },
       { name: "Timbrature", rows: timbrature, widths: [11, 24, 19, 8, 8, 7, 18, 20, 18, 40] },
       { name: "Note", rows: note, widths: [26, 110], plain: true },
+      ...((notes || []).length ? [{ name: "Note del datore", rows: noteDatore, widths: [11, 24, 19, 7, 90] }] : []),
     ];
   }
 
@@ -4404,7 +4427,7 @@ var qrcode = function() {
   const DEFAULT_APP_URL = "https://digitalvalut.github.io/cartellino/";
   const DEFAULT_LICENZE_URL = "https://digitalvalut.github.io/cartellino/licenze.json";
   const DEFAULT_CASSETTA_URL = "https://cartellino-cassetta.burbeng78.workers.dev";
-  const AREA_VERSION = "202611301536"; // sostituito quando si crea il pacchetto
+  const AREA_VERSION = "202612021249"; // sostituito quando si crea il pacchetto
   const COLORS = ["0F62FE", "15803D", "B91C1C", "7C3AED", "C2410C", "0F172A"];
   const MAX_FILE_MB = 20;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -5037,6 +5060,7 @@ var qrcode = function() {
     for (let k = issues.length - 1; k >= 0; k--) if (isSeen(issueKey(issues[k]))) issues.splice(k, 1); // "Ho visto": non si ripete
     const problems = issues.length;
     try { renderMonthCheck(m, shifts, issues); } catch { $("monthCheck").innerHTML = ""; }
+    try { renderNotes(); } catch { /* niente */ }
 
     $("stats").innerHTML = [
       [summary.length, "dipendenti"],
@@ -5763,7 +5787,15 @@ ${leaves.map((l) => `<tr><td>${esc(l.name)}</td><td>${esc(LEAVE_LABEL[l.type] ||
   function consultantEmail() { return String(loadJson("cartellino.orario").email || "").trim(); }
   /** Assenze da contare: valide e non rifiutate. */
   function countedLeaves() { const dec = decisions(); return state.data.leaves.filter((l) => l.valid && !(dec[l.id] && dec[l.id].esito === "RIFIUTATA")); }
+  /** Conti delle ore in piu' (straordinari, saldo, banca ore) in vista? Di base NO (li fa il consulente);
+   *  si' se il datore lo sceglie, o se usa gia' la banca ore per qualcuno. */
+  function showConti() {
+    const o = loadJson("cartellino.orario");
+    if (typeof o.conti === "boolean") return o.conti;
+    return Object.values(people()).some((v) => v && v.bancaOre);
+  }
   function fillRules() {
+    $("optConti").checked = showConti();
     const r = rules();
     $("ruleOre").value = String(r.oreGiorno);
     $("ruleSabato").checked = r.sabato;
@@ -5789,13 +5821,14 @@ ${leaves.map((l) => `<tr><td>${esc(l.name)}</td><td>${esc(LEAVE_LABEL[l.type] ||
     $("ruleEmailError").textContent = !okMail(email) ? "⚠️ Scrivi un'email vera del consulente (es. nome@gmail.com)." : !okMail(repMail) ? "⚠️ L'email per i report non è un'email vera." : "";
     if (!okMail(email) || !okMail(repMail)) return;
     const alert = /^\d\d:\d\d$/.test($("ruleAlert").value) ? $("ruleAlert").value : "";
-    saveJson("cartellino.orario", { oreGiorno: Number(String($("ruleOre").value).replace(",", ".")), sabato: $("ruleSabato").checked, patrono, email, reportEmail: repMail, alert });
+    saveJson("cartellino.orario", { ...loadJson("cartellino.orario"), oreGiorno: Number(String($("ruleOre").value).replace(",", ".")), sabato: $("ruleSabato").checked, patrono, email, reportEmail: repMail, alert });
     renderToday();
     fillRules();
     showReportEmail();
     if (state.data) render();
   }
   for (const id of ["ruleOre", "ruleSabato", "rulePatrono", "ruleEmail", "ruleReportEmail", "ruleAlert"]) $(id).onchange = saveRules;
+  $("optConti").onchange = () => { saveJson("cartellino.orario", { ...loadJson("cartellino.orario"), conti: $("optConti").checked }); safeRender(); };
   fillRules();
   showReportEmail();
 
@@ -5808,7 +5841,7 @@ ${leaves.map((l) => `<tr><td>${esc(l.name)}</td><td>${esc(LEAVE_LABEL[l.type] ||
     const slug = slugOf(c.name) || "azienda", who = cf ? "-" + (slugOf(personName(cf)) || cf) : "";
     const shifts = cf ? state.shifts.filter((x) => x.cf === cf) : state.shifts, leaves = cf ? countedLeaves().filter((l) => l.cf === cf) : countedLeaves();
     const permits = (state.permits || []).filter((x) => !cf || x.cf === cf);
-    const bytes = L.buildXlsx(L.consultantSheets({ companyName: c.name, month, shifts, leaves, rules: rules(), permits }));
+    const bytes = L.buildXlsx(L.consultantSheets({ companyName: c.name, month, shifts, leaves, rules: rules(), permits, notes: notesFor(month, cf) }));
     return { name: `presenze-${slug}${who}-${month}.xlsx`, bytes };
   }
   function payrollFile(month = state.month, cf = null) {
@@ -5831,8 +5864,8 @@ ${leaves.map((l) => `<tr><td>${esc(l.name)}</td><td>${esc(LEAVE_LABEL[l.type] ||
     for (const l of counted) months.set(l.startDate.slice(0, 7), (months.get(l.startDate.slice(0, 7)) || 0) + 1);
     let changed = false;
     for (const [m, n] of [...months].sort()) {
-      const sign = `${n}|${JSON.stringify(rules())}`;
-      if (m >= cur || done[m] === sign) continue;
+      const sign = `${n}|${notesFor(m).length}|${JSON.stringify(rules())}`;
+      if (m > cur || done[m] === sign) continue; // anche il mese in corso: Excel e file paghe leggibili, sempre aggiornati
       try {
         const root = await FOLDER.handle.getDirectoryHandle("Mesi", { create: true });
         const dir = await root.getDirectoryHandle(`${m} ${monthLabel(m)}`, { create: true });
@@ -5882,14 +5915,25 @@ ${leaves.map((l) => `<tr><td>${esc(l.name)}</td><td>${esc(LEAVE_LABEL[l.type] ||
     } catch (e) {
       if (e && e.name === "AbortError") return; // finestra chiusa dall'utente
     }
-    // 2) altrimenti: scarico il file e apro l'email già scritta (il file si allega dalla cartella Download)
+    // 2) altrimenti: i file vanno nella cartella Download E nella cartella dei dati; poi l'email gia' scritta
     downloadBytes(f.name, f.bytes, XLSX_TYPE);
     download(pay.name, pay.text, "text/csv;charset=utf-8");
+    let where = "nella cartella Download";
+    if (FOLDER && FOLDER.ok && FOLDER.handle) {
+      try {
+        const root = await FOLDER.handle.getDirectoryHandle("Mesi", { create: true });
+        const dir = await root.getDirectoryHandle(`${state.month} ${monthLabel(state.month)}`, { create: true });
+        await fsWrite(dir, f.name, f.bytes);
+        await fsWrite(dir, pay.name, pay.text);
+        where = `nella cartella Download e in "Cartellino - Dati" → Mesi → ${state.month} ${monthLabel(state.month)}`;
+      } catch { /* restano nella cartella Download */ }
+    }
+    state.lastSendWhere = where; // prove automatiche
     const email = consultantEmail();
     if (!email) {
-      alert(`File scaricato: ${f.name}
+      alert(`I file sono ${where}:\n${f.name}\n${pay.name}
 
-Scrivi l'email del consulente in ⚙️ Impostazioni → "Orario di lavoro e consulente": la prossima volta l'email si prepara da sola.`);
+Scrivi l'email del consulente in ⚙️ Impostazioni → "Dati della ditta": la prossima volta l'email si prepara da sola.`);
       setView("qr");
       $("ruleEmail").focus();
       return;
@@ -5897,7 +5941,7 @@ Scrivi l'email del consulente in ⚙️ Impostazioni → "Orario di lavoro e con
     const a = document.createElement("a");
     a.href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(`${body}\n\n(Allegati: ${f.name} e ${pay.name}, da importare nel programma paghe)`)}`;
     a.click();
-    alert(`Il file ${f.name} è nella cartella Download.\nSi apre l'email per il consulente: allega il file e premi Invia.`);
+    alert(`I file sono ${where}:\n${f.name}\n${pay.name}\n\nSi apre l'email per il consulente già scritta: allega i 2 file e premi Invia.`);
   }
 
   // ---------------------------------------------------------- CARTELLA DEL DIPENDENTE: tutto di una persona, in un posto
@@ -5950,6 +5994,7 @@ Scrivi l'email del consulente in ⚙️ Impostazioni → "Orario di lavoro e con
     const prevMonth = (() => { const t = romeToday(); const dd = new Date(Date.UTC(Number(t.slice(0, 4)), Number(t.slice(5, 7)) - 2, 1)); return dd.toISOString().slice(0, 7); })();
     const lastConf = confirmOf(cf, prevMonth);
     const fm = (m) => L.formatMinutes(m || 0);
+    const conti = showConti();
     $("personBody").innerHTML = `
       <div class="ptop"><div class="avatar">${esc(initials(name))}</div>
         <div style="flex:1"><p class="pname">${esc(name)}</p><div class="note">${esc(cf)}${task ? " · " + esc(task) : ""} · ${statePill}</div></div></div>
@@ -5961,11 +6006,11 @@ Scrivi l'email del consulente in ⚙️ Impostazioni → "Orario di lavoro e con
         ${fer ? `<div class="tile" style="border-color:${fer.left < 0 ? "#fca5a5" : "#bae6fd"}"><b style="color:${fer.left < 0 ? "#b91c1c" : "#0369a1"}">🏖️ ${fer.left}</b><span>ferie rimaste</span></div>` : ""}
       </div>
       <!-- il resto (per chi vuole controllare; il consulente lo riceve comunque nel file) resta chiuso -->
-      <details class="pdetails"><summary class="note" style="cursor:pointer;font-size:15px">📊 Dettagli ore (straordinari, saldo${v.bancaOre ? ", banca ore" : ""}, ferie e malattia del mese)</summary>
+      <details class="pdetails"><summary class="note" style="cursor:pointer;font-size:15px">📊 Dettagli (${conti ? `straordinari, saldo${v.bancaOre ? ", banca ore" : ""}, ` : ""}ferie e malattia del mese)</summary>
       <div class="tiles">
-        ${tile(fm(sum && sum.str), "ore fuori orario (sabato, festivi o oltre il suo orario)")}
-        ${bal ? `<div class="tile" style="border-color:${bal.mese < 0 ? "#fca5a5" : "#86efac"}"><b style="color:${bal.mese < 0 ? "#b91c1c" : "#15803d"}">${fmtSaldo(bal.mese)}</b><span>${bal.mese < 0 ? "ore da recuperare" : "ore in più"} nel mese (saldo fino a ieri)</span></div>` : ""}
-        ${bal && bal.banca != null ? `<div class="tile" style="border-color:${bal.banca < 0 ? "#fca5a5" : "#86efac"}"><b style="color:${bal.banca < 0 ? "#b91c1c" : "#15803d"}">🏦 ${fmtSaldo(bal.banca)}</b><span>banca ore${v.bancaOreDal ? " (dal " + esc(fmtDate(v.bancaOreDal)) + ")" : ""}</span></div>` : ""}
+        ${conti ? tile(fm(sum && sum.str), "ore fuori orario (sabato, festivi o oltre il suo orario)") : ""}
+        ${conti && bal ? `<div class="tile" style="border-color:${bal.mese < 0 ? "#fca5a5" : "#86efac"}"><b style="color:${bal.mese < 0 ? "#b91c1c" : "#15803d"}">${fmtSaldo(bal.mese)}</b><span>${bal.mese < 0 ? "ore da recuperare" : "ore in più"} nel mese (saldo fino a ieri)</span></div>` : ""}
+        ${conti && bal && bal.banca != null ? `<div class="tile" style="border-color:${bal.banca < 0 ? "#fca5a5" : "#86efac"}"><b style="color:${bal.banca < 0 ? "#b91c1c" : "#15803d"}">🏦 ${fmtSaldo(bal.banca)}</b><span>banca ore${v.bancaOreDal ? " (dal " + esc(fmtDate(v.bancaOreDal)) + ")" : ""}</span></div>` : ""}
         ${tile(sum && sum.ferie ? sum.ferie : 0, "giorni di ferie nel mese")}
         ${tile(sum && sum.malattia ? sum.malattia : 0, "giorni di malattia nel mese")}
       </div>
@@ -5992,7 +6037,7 @@ Scrivi l'email del consulente in ⚙️ Impostazioni → "Orario di lavoro e con
         <label class="note"><input type="checkbox" data-sab="${esc(cf)}" ${v.sabato ? "checked" : ""}> Lavora il sabato</label>
         <label class="note">🏖️ Ferie rimaste oggi <input type="number" min="0" max="400" step="0.5" data-ferie="${esc(cf)}" value="${fer ? esc(String(fer.left)) : ""}" placeholder="es. 18" style="width:70px"> giorni</label>
         <label class="note">ogni anno <input type="number" min="0" max="60" step="0.5" data-ferieanno="${esc(cf)}" value="${esc(v.ferieAnno || "")}" placeholder="es. 26" style="width:64px"> (si aggiungono il 1° gennaio)</label>
-        <label class="note">Straordinari <select data-banca="${esc(cf)}"><option value="">💶 pagati in busta paga</option><option value="1" ${v.bancaOre ? "selected" : ""}>🏦 in banca ore (si recuperano)</option></select></label>
+${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf)}"><option value="">💶 pagati in busta paga</option><option value="1" ${v.bancaOre ? "selected" : ""}>🏦 in banca ore (si recuperano)</option></select></label>` : ""}
         </div>
               ${v.invito ? `<p class="note" style="margin:10px 0 0">Creato per errore? <button class="btn-small" data-staff="delete" ${ids}>🗑 Elimina del tutto</button></p>` : ""}
       </details>
@@ -6463,7 +6508,7 @@ Digital Valut non ne ha una copia.</p>
     try { const fh = await dir.getFileHandle(name); return await (await fh.getFile()).text(); } catch { return null; }
   }
   function snapshot() {
-    return { company: state.company, luoghi: loadPlaces(), decisioni: decisions(), dipendenti: people(), dainviare: outbox(), orario: loadJson("cartellino.orario"), manuali: manuals() };
+    return { company: state.company, luoghi: loadPlaces(), decisioni: decisions(), dipendenti: people(), dainviare: outbox(), orario: loadJson("cartellino.orario"), manuali: manuals(), noteConsulente: datoreNotes() };
   }
   const rawSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* il browser non salva */ } };
   /** Computer nuovo: tutto com'era nella cartella. */
@@ -6474,6 +6519,7 @@ Digital Valut non ne ha una copia.</p>
     rawSet(OUT_STORE, snap.dainviare || {});
     rawSet("cartellino.orario", snap.orario || {});
     rawSet("cartellino.manuali", Array.isArray(snap.manuali) ? snap.manuali : []);
+    rawSet(NOTE_STORE, Array.isArray(snap.noteConsulente) ? snap.noteConsulente : []);
   }
   /** Stesso computer: si unisce quello che è stato fatto altrove, senza perdere niente di quello che c'è qui. */
   function mergeSnapshot(snap) {
@@ -6502,6 +6548,9 @@ Digital Valut non ne ha una copia.</p>
     const man = manuals();
     for (const m of Array.isArray(snap.manuali) ? snap.manuali : []) if (!man.some((x) => x.id === m.id)) man.push(m);
     rawSet("cartellino.manuali", man);
+    const nn = datoreNotes();
+    for (const n of Array.isArray(snap.noteConsulente) ? snap.noteConsulente : []) if (n && n.id && !nn.some((x) => x.id === n.id)) nn.push(n);
+    rawSet(NOTE_STORE, nn);
     if (snap.company && state.company) {
       for (const k of ["soloInvitati", "gps", "soloQr"]) if (snap.company[k] && !state.company[k]) state.company[k] = snap.company[k];
       try { localStorage.setItem(STORE, JSON.stringify(state.company)); } catch { /* il browser non salva */ }
@@ -6667,7 +6716,7 @@ Digital Valut non ne ha una copia.</p>
     const used = activeStaffCount();
     $("planInfo").textContent = state.planMax ? `· ${used} su ${state.planMax} del tuo piano` : "";
     // filtri: tutti / al lavoro / assenti / ore da recuperare / ore non confermate
-    const FILTERS = [["", "Tutti"], ["lavoro", "🟢 Al lavoro"], ["assenti", "⚪ Non timbrato o assenti"], ["recuperare", "🔴 Ore da recuperare"], ["nonconf", "✋ Ore non confermate"]];
+    const FILTERS = [["", "Tutti"], ["lavoro", "🟢 Al lavoro"], ["assenti", "⚪ Non timbrato o assenti"], ...(showConti() ? [["recuperare", "🔴 Ore da recuperare"]] : []), ["nonconf", "✋ Ore non confermate"]];
     const sf = state.staffFilter || "";
     const more = state.moreFilters || sf === "recuperare" || sf === "nonconf";
     const chip = ([k, t]) => `<button type="button" class="chip${sf === k ? " on" : ""}" data-sfilter="${k}">${t}</button>`;
@@ -6717,6 +6766,52 @@ Digital Valut non ne ha una copia.</p>
   }
   // ---------------------------------------------------------- ore scritte dal DATORE (sempre segnate, mai confuse con le timbrature)
   const MAN_STORE = "cartellino.manuali";
+  // ---------------------------------------------------------- NOTE PER IL CONSULENTE (scritte dal datore, nel file del mese)
+  const NOTE_STORE = "cartellino.noteConsulente";
+  function datoreNotes() { try { const v = JSON.parse(localStorage.getItem(NOTE_STORE) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } }
+  function notesFor(month, cf) { return datoreNotes().filter((n) => n.month === month && (!cf || !n.cf || n.cf === cf)); }
+  function renderNotes() {
+    if (!$("notesList")) return;
+    const m = state.month, list = notesFor(m), pe = people();
+    $("notesCount").textContent = list.length ? `(${list.length})` : "";
+    const cur = $("noteCf").value;
+    $("noteCf").innerHTML = `<option value="">Tutti / l'azienda</option>` + Object.entries(pe).filter(([, v]) => v && v.invito && !v.eliminato)
+      .sort(([, a], [, b]) => (a.invito.cognome + a.invito.nome).localeCompare(b.invito.cognome + b.invito.nome, "it"))
+      .map(([cf, v]) => `<option value="${esc(cf)}">${esc(v.invito.cognome)} ${esc(v.invito.nome)}</option>`).join("");
+    if (cur) $("noteCf").value = cur;
+    $("notesList").innerHTML = list.map((n) => `<li style="margin:4px 0">${n.date ? esc(fmtDate(n.date)) + " · " : ""}<b>${esc(n.name || "Tutti")}</b>${n.minutes ? " · " + esc(L.formatMinutes(n.minutes)) + " ore" : ""} — ${esc(n.text)}
+      <button class="btn-small" data-delnote="${esc(n.id)}">Togli</button></li>`).join("") || `<li class="note" style="list-style:none;margin-left:-18px">Nessuna nota per ${esc(monthLabel(m))}.</li>`;
+  }
+  $("noteAdd").onclick = () => {
+    const e = (t) => { $("noteError").textContent = t; };
+    const text = $("noteText").value.replace(/\s+/g, " ").trim().slice(0, 200);
+    if (text.length < 3) return e("Scrivi cosa (es. trasferta, ore non timbrate…).");
+    const date = $("noteDate").value;
+    if (date && !date.startsWith(state.month)) return e(`Il giorno deve essere di ${monthLabel(state.month)} (il mese che stai guardando).`);
+    const o = $("noteOre").value.trim().replace(",", ".");
+    let minutes = 0;
+    if (o) {
+      const hm = /^(\d{1,2}):(\d{2})$/.exec(o), num = /^\d{1,3}(\.\d{1,2})?$/.test(o) ? Number(o) : NaN;
+      minutes = hm ? Number(hm[1]) * 60 + Number(hm[2]) : Math.round(num * 60);
+      if (!Number.isFinite(minutes) || minutes <= 0 || minutes > 24 * 60 * 31) return e("Ore: scrivi un numero (es. 2 oppure 1:30).");
+    }
+    e("");
+    const cf = $("noteCf").value, pv = people()[cf];
+    const rnd = new Uint8Array(8);
+    crypto.getRandomValues(rnd);
+    const list = datoreNotes();
+    list.push({ id: L.bytesToHex(rnd), month: state.month, cf, name: pv && pv.invito ? `${pv.invito.cognome} ${pv.invito.nome}` : "", date, minutes, text, at: new Date().toISOString() });
+    saveJson(NOTE_STORE, list);
+    $("noteText").value = ""; $("noteOre").value = ""; $("noteDate").value = "";
+    renderNotes();
+    toast("✍️ Nota aggiunta: andrà nel file del consulente.");
+  };
+  document.addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-delnote]");
+    if (!b) return;
+    saveJson(NOTE_STORE, datoreNotes().filter((n) => n.id !== b.dataset.delnote));
+    renderNotes();
+  });
   function manuals() { try { const v = JSON.parse(localStorage.getItem(MAN_STORE) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } }
   function buildAllShifts() {
     const out = L.applyOutReasons(L.applyCorrections(state.data.attendances, state.data.corrections, decisions()), outOverrides());
