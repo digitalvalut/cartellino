@@ -18,6 +18,11 @@
       "stato": "attivo",
       "scadenza": "2026-12-25",
       "prova": true
+    },
+    "LOCURTOMICHE2026": {
+      "stato": "attivo",
+      "scadenza": "2026-12-31",
+      "prova": true
     }
   }
 }
