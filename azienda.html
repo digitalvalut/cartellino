@@ -3485,7 +3485,9 @@ var qrcode = function() {
         const motivo = why(a);
         if (a.type !== "USCITA" || b.type !== "ENTRATA" || !motivo) continue;
         const da = romeDate(a.timestamp);
-        if (da !== romeDate(b.timestamp)) continue; // si rientra un altro giorno: e' una fine giornata
+        const gap = Date.parse(b.timestamp) - Date.parse(a.timestamp);
+        // si rientra un altro giorno: e' una fine giornata (tranne i turni di notte: rientro entro 4 ore dopo mezzanotte)
+        if (da !== romeDate(b.timestamp) && !(gap > 0 && gap <= 4 * 3600000)) continue;
         if (motivo === "SERVIZIO") {
           drop.add(a); drop.add(b);
           if (head) { if (!routes.has(head)) routes.set(head, []); routes.get(head).push({ out: a, back: b }); }
@@ -3525,7 +3527,6 @@ var qrcode = function() {
       for (let i = 0; i < list.length - 1; i++) {
         const a = list[i], b = list[i + 1];
         if (a.type !== "USCITA" || b.type !== "ENTRATA" || a.motivo || a.correction || ov[a.cf + "|" + a.id]) continue;
-        if (romeDate(a.timestamp) !== romeDate(b.timestamp)) continue;
         const pa = a.place && a.place.id, pb = b.place && b.place.id;
         if (!pa || !pb || pa === pb) continue;
         const min = Math.round((Date.parse(b.timestamp) - Date.parse(a.timestamp)) / 60000);
@@ -4442,7 +4443,7 @@ var qrcode = function() {
   const DEFAULT_APP_URL = "https://digitalvalut.github.io/cartellino/";
   const DEFAULT_LICENZE_URL = "https://digitalvalut.github.io/cartellino/licenze.json";
   const DEFAULT_CASSETTA_URL = "https://cartellino-cassetta.burbeng78.workers.dev";
-  const AREA_VERSION = "202612040650"; // sostituito quando si crea il pacchetto
+  const AREA_VERSION = "202612040745"; // sostituito quando si crea il pacchetto
   const COLORS = ["0F62FE", "15803D", "B91C1C", "7C3AED", "C2410C", "0F172A"];
   const MAX_FILE_MB = 20;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
