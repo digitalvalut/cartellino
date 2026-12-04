@@ -3795,25 +3795,40 @@ var qrcode = function() {
   /**
    * Ore di ogni dipendente, giorno per giorno, nel mese: { cf -> { name, days: { "YYYY-MM-DD": {tot, ord, str, fest, nott} } } }.
    * Il turno conta nel giorno in cui inizia. Giorno lavorativo: ordinarie fino a oreGiorno, poi straordinario;
-   * sabato di riposo: tutto straordinario; domenica e festivi: tutto "festive". Le notturne sono "di cui".
+   * sabato di riposo: tutto straordinario; domenica e festivi: "festive". Le notturne sono "di cui".
+   * TURNI DOPO MEZZANOTTE: le ore fatte di DOMENICA o in un giorno di FESTA sono festive nel giorno vero
+   * (sabato 22-6: 2 ore del sabato + 6 festive; domenica 22-6: 2 festive + 6 del lunedi').
    */
+  /** Divide un turno a mezzanotte (ora italiana): [{ date, min }] (1 o 2 pezzi). */
+  function splitAtMidnight(s) {
+    const startMin = s.inTs ? romeMinutes(Date.parse(s.inTs)) : /^\d\d:\d\d$/.test(s.in || "") ? Number(s.in.slice(0, 2)) * 60 + Number(s.in.slice(3, 5)) : 0;
+    const first = Math.max(0, Math.min(s.minutes, 1440 - startMin));
+    return s.minutes > first ? [{ date: s.date, min: first }, { date: nextDay(s.date), min: s.minutes - first }] : [{ date: s.date, min: s.minutes }];
+  }
   function hoursByDay(shifts, month, rules) {
     const r = normalizeRules(rules);
     const out = new Map();
     for (const s of shifts) {
       if (!s.date.startsWith(month) || s.minutes == null) continue;
       if (!out.has(s.cf)) out.set(s.cf, { name: s.name, days: {} });
-      const d = (out.get(s.cf).days[s.date] ||= { tot: 0, ord: 0, str: 0, fest: 0, nott: 0 });
+      const d = (out.get(s.cf).days[s.date] ||= { tot: 0, ord: 0, str: 0, fest: 0, nott: 0, lav: 0, rip: 0 });
       d.tot += s.minutes;
       d.nott += s.inTs ? nightMinutesAt(s.inTs, s.minutes) : nightMinutes(s.in, s.minutes);
+      const parts = splitAtMidnight(s);
+      const k0 = dayKind(parts[0].date, r, s.cf), k1 = parts[1] ? dayKind(parts[1].date, r, s.cf) : k0;
+      const base = k0 !== "festivo" ? k0 : k1; // le ore NON festive seguono il giorno del turno (o il giorno dopo, se il turno inizia di festa)
+      parts.forEach((x, i) => {
+        if ((i === 0 ? k0 : k1) === "festivo") d.fest += x.min;
+        else if (base === "lavorativo") d.lav += x.min;
+        else d.rip += x.min;
+      });
     }
     for (const [cf, p] of out) {
       const ordMax = Math.round((r.orePer[cf] || r.oreGiorno) * 60);
-      for (const [date, d] of Object.entries(p.days)) {
-        const kind = dayKind(date, r, cf);
-        if (kind === "festivo") d.fest = d.tot;
-        else if (kind === "riposo") d.str = d.tot;
-        else { d.ord = Math.min(d.tot, ordMax); d.str = d.tot - d.ord; }
+      for (const d of Object.values(p.days)) {
+        d.ord = Math.min(d.lav, ordMax);
+        d.str = d.lav - d.ord + d.rip;
+        delete d.lav; delete d.rip;
       }
     }
     return out;
@@ -4427,7 +4442,7 @@ var qrcode = function() {
   const DEFAULT_APP_URL = "https://digitalvalut.github.io/cartellino/";
   const DEFAULT_LICENZE_URL = "https://digitalvalut.github.io/cartellino/licenze.json";
   const DEFAULT_CASSETTA_URL = "https://cartellino-cassetta.burbeng78.workers.dev";
-  const AREA_VERSION = "202612021249"; // sostituito quando si crea il pacchetto
+  const AREA_VERSION = "202612040650"; // sostituito quando si crea il pacchetto
   const COLORS = ["0F62FE", "15803D", "B91C1C", "7C3AED", "C2410C", "0F172A"];
   const MAX_FILE_MB = 20;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -6070,6 +6085,15 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
     const punches = d ? d.attendances.filter((a) => a.cf === cf && a.valid && a.date === today).sort((a, b) => String(a.timestamp).localeCompare(String(b.timestamp))) : [];
     const manual = manuals().filter((m) => m.cf === cf && m.date === today);
     const leave = d ? d.leaves.find((l) => l.cf === cf && l.valid && l.startDate <= today && l.endDate >= today && !(dec[l.id] && dec[l.id].esito === "RIFIUTATA")) : null;
+    if (!punches.length && d) {
+      // turno di notte: entrato ieri sera, ancora al lavoro dopo mezzanotte (fino a 12 ore dall'entrata)
+      const prev = d.attendances.filter((a) => a.cf === cf && a.valid && a.date < today).sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp)))[0];
+      const age = prev ? Date.now() - Date.parse(prev.timestamp) : Infinity;
+      if (prev && prev.type === "ENTRATA" && age >= 0 && age < 12 * 3600000) {
+        const where = prev.place && prev.place.nome ? ` · ${esc(prev.place.nome)}` : "";
+        return { icon: "🟢", text: `al lavoro dalle <b>${esc(prev.time)}</b> (da ieri)${where}`, cls: "in", order: 0, kind: "in" };
+      }
+    }
     if (punches.length) {
       const last = punches[punches.length - 1];
       const first = punches.find((p) => p.type === "ENTRATA") || punches[0];
