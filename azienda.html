@@ -226,19 +226,58 @@
     header, .noprint, #report, #errorBox { display: none !important; }
     .card { border: none; }
   }
+  /* ---- icone vere (04/12/2026), stile come l'app ---- */
+  .ic { width: 20px; height: 20px; flex: none; vertical-align: -4px; }
+  #nav button, #nav a.help { display: inline-flex; align-items: center; gap: 8px; }
+  #nav button:not(.active):hover { background: #f1f5f9; }
+  h2.ih { display: flex; align-items: center; gap: 10px; }
+  h2.ih .ic { width: 24px; height: 24px; color: var(--ink2); padding: 6px; box-sizing: content-box; background: #f1f5f9; border-radius: 10px; }
+  /* ---- schermi piccoli (telefono, tablet in verticale): menu in basso come un'app ---- */
+  @media (max-width: 700px) {
+    body { padding-bottom: 78px; }
+    header { padding: 10px 14px !important; }
+    header h1 { font-size: 17px !important; }
+    #nav { position: fixed; top: auto; bottom: 0; left: 0; right: 0; justify-content: space-around; flex-wrap: nowrap; gap: 0; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); border-bottom: none; box-shadow: 0 -4px 16px rgba(15,23,42,.06); }
+    #nav button, #nav a.help { flex: 1; flex-direction: column; gap: 2px; padding: 6px 2px; font-size: 11px; margin: 0; background: none; color: var(--ink2); position: relative; }
+    #nav button.active { background: none; color: var(--brand); }
+    #nav button.active .ic { background: #eef2ff; border-radius: 10px; }
+    #nav .ic { width: 24px; height: 24px; padding: 2px 10px; box-sizing: content-box; }
+    #nav .badge { position: absolute; top: 0; right: 18%; margin: 0; }
+    main { padding: 12px !important; }
+    .card { padding: 16px 14px; border-radius: 14px; }
+    h2.ih { font-size: 18px; }
+    table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    button { padding: 11px 14px; }
+    #startCard li { flex-wrap: wrap; }
+    #startCard li .t { flex: 1 1 calc(100% - 40px); }
+    #startCard li button { flex: 1 1 auto; }
+    /* controllo del mese: numero e testo sopra, pulsanti sotto */
+    .mc .grp { flex-wrap: wrap; }
+    .mc .grp > span { flex: 1 1 calc(100% - 48px) !important; }
+    /* elenco dipendenti: una scheda per persona invece della tabella */
+    #tStaff { display: block; }
+    #tStaff thead, #tStaff tr:has(th) { display: none; }
+    #tStaff tbody { display: block; }
+    #tStaff tr { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding: 10px 4px; border-bottom: 1px solid var(--line); }
+    #tStaff td { display: block; border: none !important; padding: 2px 4px !important; }
+    #tStaff td:nth-child(1) { flex: 1 1 55%; }
+    #tStaff td:nth-child(2) { order: 3; flex: 1 1 100%; }
+    #tStaff td:empty { display: none; }
+  }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol><symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-3.9 3.1-7 7-7s7 3.1 7 7"/><path d="M16 4.1a4 4 0 0 1 0 7.8M22 21c0-3-1.8-5.6-4.5-6.6"/></symbol><symbol id="i-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol><symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol><symbol id="i-help" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17.5h.01"/></symbol><symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h4"/></symbol><symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol><symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol><symbol id="i-inbox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l3-8h12l3 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M3 13h5l1 3h6l1-3h5"/></symbol><symbol id="i-buoy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M5.6 5.6l3.6 3.6M14.8 14.8l3.6 3.6M18.4 5.6l-3.6 3.6M9.2 14.8l-3.6 3.6"/></symbol><symbol id="i-building" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2M10 21v-3h4v3"/></symbol><symbol id="i-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol><symbol id="i-printer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></symbol><symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></symbol></svg>
 <header class="noprint">
   <h1>Cartellino · Area azienda</h1>
   <p>Funziona su questo computer, senza internet. I dati dei dipendenti non escono da qui.</p>
 </header>
 <nav id="nav" class="hidden noprint" aria-label="Menù">
-  <button data-view="oggi">🏠 Oggi<span class="badge hidden" id="badgeOggi"></span></button>
-  <button data-view="dipendenti">👷 Dipendenti</button>
-  <button data-view="mese">📅 Mese</button>
-  <button data-view="qr">⚙️ Impostazioni</button>
-  <a id="helpBtn" class="help" href="https://digitalvalut.github.io/cartellino/guida.pdf" target="_blank" rel="noopener" title="Apre la guida con le foto di ogni pagina (serve internet; la stessa guida è anche sul Desktop, cartella &quot;Cartellino - guida e fogli&quot;)">❓ Aiuto</a>
+  <button data-view="oggi"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg><span class="lbl">Oggi</span><span class="badge hidden" id="badgeOggi"></span></button>
+  <button data-view="dipendenti"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg><span class="lbl">Dipendenti</span></button>
+  <button data-view="mese"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg><span class="lbl">Mese</span></button>
+  <button data-view="qr"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg><span class="lbl">Impostazioni</span></button>
+  <a id="helpBtn" class="help" href="https://digitalvalut.github.io/cartellino/guida.pdf" target="_blank" rel="noopener" title="Apre la guida con le foto di ogni pagina (serve internet; la stessa guida è anche sul Desktop, cartella &quot;Cartellino - guida e fogli&quot;)"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg><span class="lbl">Aiuto</span></a>
 </nav>
 <main>
   <div id="saveBar" class="hidden noprint"></div>
@@ -285,7 +324,7 @@
   <!-- FOGLIO PER I DIPENDENTI -->
   <section class="card hidden" id="sheetCard">
     <div class="sheethead noprint">
-      <div><h2>🖨️ Il cartello "TIMBRA QUI"</h2><p class="sec-note" style="margin:4px 0 0">Stampalo e appendilo all'ingresso: i dipendenti lo inquadrano con Cartellino.</p></div>
+      <div><h2 class="ih"><svg class="ic" aria-hidden="true"><use href="#i-printer"/></svg>Il cartello "TIMBRA QUI"</h2><p class="sec-note" style="margin:4px 0 0">Stampalo e appendilo all'ingresso: i dipendenti lo inquadrano con Cartellino.</p></div>
       <button class="primary" id="printBtnTop" type="button">🖨️ Stampa il cartello</button>
     </div>
     <div class="sheet" id="sheet">
@@ -363,13 +402,13 @@
     <button class="primary btn-small" id="folderWarnBtn">📁 Collega adesso</button>
   </div>
   <section class="card hidden noprint" id="startCard">
-    <h2>🚀 Primi passi</h2>
+    <h2 class="ih"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>Primi passi</h2>
     <p class="muted" style="margin:0">Poche cose da fare una volta sola. Si spuntano da sole.</p>
     <ol id="startList"></ol>
   </section>
 
   <section class="card hidden noprint" id="todayCard">
-    <h2 id="todayTitle">📋 Oggi</h2>
+    <h2 class="ih"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg><span id="todayTitle">Oggi</span></h2>
     <div class="bignums" id="todayCount"></div>
     <div id="todoBox"></div>
     <h3 id="peopleTitle" style="margin:16px 0 0;font-size:17px">👷 Le persone</h3>
@@ -384,7 +423,7 @@
 
 
   <section class="card hidden noprint" id="folderCard">
-    <h2>📁 Cartella dei dati</h2>
+    <h2 class="ih"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg>Cartella dei dati</h2>
     <p class="muted">Tutto si salva <b>da solo</b> in questa cartella (report, decisioni, dipendenti, cartelli, impostazioni), chiuso con la tua password.
       Su un altro computer: "Apri la cartella dei dati" e la password, e ritrovi tutto.</p>
     <p id="folderState"></p>
@@ -394,7 +433,7 @@
   </section>
 
   <section class="card hidden noprint" id="staffCard">
-    <h2>👷 I tuoi dipendenti <span id="planInfo" class="note" style="font-weight:600"></span></h2>
+    <h2 class="ih"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg>I tuoi dipendenti <span id="planInfo" class="note" style="font-weight:600"></span></h2>
     <details id="addStaff" style="border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:8px 0">
     <summary style="cursor:pointer;font-weight:800;font-size:17px">➕ Aggiungi un dipendente</summary>
     <p class="muted">Scrivi i dati e mandagli l'<b>invito</b> (WhatsApp o QR): lo tocca e Cartellino è già pronto, con i suoi dati.</p>
@@ -445,7 +484,7 @@
 
 
   <section class="card hidden noprint" id="places">
-    <h2>📍 Luoghi e 🚚 mezzi</h2>
+    <h2 class="ih"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Luoghi e mezzi</h2>
     <p class="sec-note">Un cartello per ogni sede, cantiere o mezzo (camion, furgone, taxi). Nessuno lo può falsificare.</p>
     <div id="placesLocked" class="note">Scrivi prima la tua password nel riquadro "I report dei dipendenti".</div>
     <div id="placesBox" class="hidden">
@@ -485,14 +524,14 @@
     <summary>⚙️ Altre impostazioni (report a mano, cartella dei dati, copie)</summary>
   <section class="card noprint" id="reportLinkCard" style="display:none">
     <div class="row" style="justify-content:space-between">
-      <div><h2 style="margin:0">📥 Report a mano, cartella dei dati e copie</h2>
+      <div><h2 class="ih" style="margin:0"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>Report a mano, cartella dei dati e copie</h2>
         <p class="sec-note" style="margin:4px 0 0">Serve solo se NON usi "Ricevi tutto in automatico", o per una copia di sicurezza.</p></div>
       <button data-goview="report">Apri</button>
     </div>
   </section>
   </details>
   <section class="card hidden noprint" id="autoCard">
-    <h2>📬 Ricevi timbrature e richieste in automatico</h2>
+    <h2 class="ih"><svg class="ic" aria-hidden="true"><use href="#i-inbox"/></svg>Ricevi timbrature e richieste in automatico</h2>
     <p class="sec-note">Timbrature e richieste arrivano <b>da sole</b>, e le tue risposte arrivano da sole ai dipendenti. Niente report, niente WhatsApp.
       Viaggiano <b>chiusi a chiave</b>: li apri solo tu.</p>
     <label class="note" style="display:block;font-size:16px"><input type="checkbox" id="optAuto"> <b>Ricevi in automatico</b></label>
@@ -500,14 +539,14 @@
   </section>
 
   <section class="card hidden noprint" id="sosCard">
-    <h2>🆘 Foglio di emergenza</h2>
+    <h2 class="ih"><svg class="ic" aria-hidden="true"><use href="#i-buoy"/></svg>Foglio di emergenza</h2>
     <p class="sec-note">Serve se perdi la password: con il foglio riapri tutto. Stampalo e mettilo in cassaforte.</p>
     <p id="sosState"></p>
     <button class="primary" id="sosBtn">🖨️ Crea e stampa il foglio di emergenza</button>
   </section>
 
   <section class="card hidden noprint" id="rulesCard">
-    <h2>🏢 Dati della ditta</h2>
+    <h2 class="ih"><svg class="ic" aria-hidden="true"><use href="#i-building"/></svg>Dati della ditta</h2>
     <p class="sec-note">Si fa una volta sola. Le ore di lavoro di ogni persona si scrivono nella sua cartella (Dipendenti → il suo nome).</p>
       <div class="row" style="margin-top:10px;align-items:flex-end">
         <label class="note">⏰ Avvisami se a quest'ora qualcuno non è ancora arrivato<br><input id="ruleAlert" type="time" style="width:120px"> <span class="muted">(vuoto = nessun avviso)</span></label>
@@ -4443,7 +4482,7 @@ var qrcode = function() {
   const DEFAULT_APP_URL = "https://digitalvalut.github.io/cartellino/";
   const DEFAULT_LICENZE_URL = "https://digitalvalut.github.io/cartellino/licenze.json";
   const DEFAULT_CASSETTA_URL = "https://cartellino-cassetta.burbeng78.workers.dev";
-  const AREA_VERSION = "202612041539"; // sostituito quando si crea il pacchetto
+  const AREA_VERSION = "202612041739"; // sostituito quando si crea il pacchetto
   const COLORS = ["0F62FE", "15803D", "B91C1C", "7C3AED", "C2410C", "0F172A"];
   const MAX_FILE_MB = 20;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -6166,7 +6205,7 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
     }
     rows.sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
     const [y, m, g] = today.split("-");
-    $("todayTitle").textContent = `📋 Oggi, ${new Date(+y, +m - 1, +g).toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" })}`;
+    $("todayTitle").textContent = `Oggi, ${new Date(+y, +m - 1, +g).toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" })}`;
     lateAlert(today, lateNames);
     // 3 NUMERI GRANDI: un clic mostra solo quelle persone (di nuovo = tutti)
     const nTodo = todoCount(), f = state.todayFilter || "";
