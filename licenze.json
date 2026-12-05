@@ -22,6 +22,11 @@
       "stato": "attivo",
       "scadenza": "2026-12-31",
       "prova": true
+    },
+    "FENICE2026": {
+      "stato": "attivo",
+      "scadenza": "2027-01-03",
+      "prova": true
     }
   }
 }
