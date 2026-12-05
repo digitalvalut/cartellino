@@ -226,6 +226,8 @@
     header, .noprint, #report, #errorBox { display: none !important; }
     .card { border: none; }
   }
+  /* dove ha timbrato: ben visibile (05/12/2026) */
+  b.where { text-transform: uppercase; font-size: 1.05em; letter-spacing: .02em; color: var(--ink); }
   /* ---- icone vere (04/12/2026), stile come l'app ---- */
   .ic { width: 20px; height: 20px; flex: none; vertical-align: -4px; }
   #nav button, #nav a.help { display: inline-flex; align-items: center; gap: 8px; }
@@ -506,7 +508,9 @@
           <select id="placeType"><option value="luogo">📍 Luogo (ufficio, cantiere)</option><option value="mezzo">🚚 Mezzo (camion, autobus, furgone)</option></select></div>
         <div><label class="field" for="placeName">Nome</label><input type="text" id="placeName" placeholder="Es. Cantiere Via Roma" maxlength="60" style="max-width:240px"></div>
         <div><label class="field" for="placeCoords">Posizione (facoltativa)</label><input type="text" id="placeCoords" placeholder="41.902800, 12.496400" style="max-width:200px">
-          <button class="btn-small" id="placeMapBtn" type="button">🗺️ Scegli sulla mappa</button></div>
+          <button class="btn-small" id="placeMapBtn" type="button">🗺️ Scegli sulla mappa</button>
+          <button class="btn-small" id="placeSatBtn" type="button" title="Apre Google Maps con la foto dal satellite">🛰️ Trova sul satellite</button>
+          <span id="placeCoordsOk" class="note" style="display:block;min-height:1.2em"></span></div>
         <div><label class="field" for="placeRadius">Raggio</label>
           <select id="placeRadius"><option value="100">100 m</option><option value="200" selected>200 m</option><option value="500">500 m</option><option value="1000">1 km</option></select></div>
         <label class="hidden" id="placeKmBox" style="align-self:center"><input type="checkbox" id="placeKm"> 🔢 Chiedi i km del contachilometri</label>
@@ -514,7 +518,9 @@
       </div>
       <p class="note">Hai mezzi (furgoni, camion, taxi)? Crea anche il <b>Deposito</b> (con la posizione): l'autista timbra lì all'inizio e alla fine
         della giornata. Se vuoi, sul mezzo gli fai scrivere anche i <b>km</b> (spunta "Chiedi i km"). Così sai che è arrivato e quanti km ha fatto, senza seguirlo con il GPS.</p>
-      <p class="note">Posizione: premi <b>🗺️ Scegli sulla mappa</b>, cerca l'indirizzo e tocca l'ingresso. Senza posizione il cartello è un "QR libero".
+      <p class="note">Posizione: premi <b>🗺️ Scegli sulla mappa</b>, cerca l'indirizzo e tocca l'ingresso. Senza posizione il cartello è un "QR libero".<br>
+        <b>In campagna, senza via</b> (linee ferroviarie, terreni): premi <b>🛰️ Trova sul satellite</b> → si apre Google Maps →
+        <b>clic destro</b> sul punto → <b>clic sui due numeri</b> (si copiano) → torna qui e <b>incollali</b> in "Posizione".
         Dopo la stampa, con il <b>QR di prova</b> controlli sul posto che la zona sia giusta.</p>
       <p id="placeError" class="bad" style="min-height:1.2em"></p>
       <div class="tablewrap"><table id="tPlaces"></table></div>
@@ -4482,7 +4488,7 @@ var qrcode = function() {
   const DEFAULT_APP_URL = "https://digitalvalut.github.io/cartellino/";
   const DEFAULT_LICENZE_URL = "https://digitalvalut.github.io/cartellino/licenze.json";
   const DEFAULT_CASSETTA_URL = "https://cartellino-cassetta.burbeng78.workers.dev";
-  const AREA_VERSION = "202612041739"; // sostituito quando si crea il pacchetto
+  const AREA_VERSION = "202612051354"; // sostituito quando si crea il pacchetto
   const COLORS = ["0F62FE", "15803D", "B91C1C", "7C3AED", "C2410C", "0F172A"];
   const MAX_FILE_MB = 20;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -5544,7 +5550,7 @@ var qrcode = function() {
       : noCoords ? { id: L.bytesToHex(b), nome, tipo: "luogo", lat: null, lng: null, r: 0 }
       : { id: L.bytesToHex(b), nome, tipo: "luogo", lat: coords.lat, lng: coords.lng, r: Number($("placeRadius").value) });
     savePlaces(list);
-    $("placeName").value = $("placeCoords").value = "";
+    $("placeName").value = $("placeCoords").value = ""; $("placeCoordsOk").textContent = "";
     ensureSede().then(renderSheet);
   };
 
@@ -5575,6 +5581,29 @@ var qrcode = function() {
     $("mapOk").disabled = false;
     $("mapInfo").textContent = `Punto: ${MAP.point.lat}, ${MAP.point.lng} · zona di ${mapRadius()} m` + (L.inItaly(lat, lng) ? "" : " · ⚠️ FUORI dall'Italia");
   }
+  // Satellite: solo un link a Google Maps (niente account, niente costi). I numeri si incollano in "Posizione".
+  $("placeSatBtn").onclick = () => {
+    let c = L.parseCoordinates($("placeCoords").value);
+    if (!c && MAP.map) { const m = MAP.map.getCenter(); c = { lat: m.lat, lng: m.lng }; }
+    const url = c ? `https://www.google.com/maps/@${c.lat},${c.lng},1500m/data=!3m1!1e3` : "https://www.google.com/maps/@41.9,12.5,1200000m/data=!3m1!1e3";
+    window.open(url, "_blank", "noopener");
+    $("placeCoords").focus();
+  };
+  // Conferma subito se i numeri incollati sono giusti (cosi' non si sbaglia)
+  const coordsCheck = (ev) => {
+    const v = $("placeCoords").value.trim();
+    const c = v ? L.parseCoordinates(v) : null;
+    const box = $("placeCoordsOk");
+    if (!v) { box.textContent = ""; return; }
+    if (!c) { box.innerHTML = '<span class="bad">✗ Non sono coordinate: incolla i due numeri copiati da Google Maps</span>'; return; }
+    if (!L.inItaly(c.lat, c.lng)) { box.innerHTML = `<span class="bad">⚠️ ${c.lat}, ${c.lng} è FUORI dall'Italia: controlla</span>`; return; }
+    if (ev && ev.type === "change") $("placeCoords").value = `${c.lat}, ${c.lng}`; // pulito solo a fine scrittura
+    box.innerHTML = `<span class="ok">✓ Punto giusto</span> · <a href="#" id="placeCoordsSee">vedilo sulla mappa</a>`;
+    $("placeCoordsSee").onclick = (e) => { e.preventDefault(); $("placeMapBtn").click(); };
+  };
+  $("placeCoords").addEventListener("input", coordsCheck);
+  $("placeCoords").addEventListener("change", coordsCheck);
+
   $("placeMapBtn").onclick = async () => {
     $("mapBox").classList.remove("hidden");
     try {
@@ -6117,6 +6146,22 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
   function romeToday() {
     try { return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Rome" }).format(new Date()); } catch { return ymd(new Date()); }
   }
+  /** Dove ha timbrato, ben visibile: "📍 POSTAZIONE KM 27 ✅ sul posto" (solo il nome del luogo e l'esito, mai le coordinate). */
+  function whereHtml(rec) {
+    if (!rec || !rec.place || !rec.place.nome) return "";
+    const g = rec.geo;
+    const far = g === "LONTANO" || g === "FALSA" || g === "NEGATA";
+    const pill = !g ? "" : ` <span class="pill ${g === "SUL_POSTO" ? "ok" : "bad"}"${far ? " data-far" : ""}>${g === "SUL_POSTO" ? "✅ " : "⚠️ "}${esc(L.GEO_TEXT[g] || g)}</span>`;
+    return ` · <b class="where">${rec.place.tipo === "mezzo" ? "🚚" : "📍"} ${esc(rec.place.nome)}</b>${pill}`;
+  }
+  /** "da 2 ore e 15 minuti" (da un'ora del passato a adesso). */
+  function sinceText(ts) {
+    const min = Math.floor((Date.now() - Date.parse(ts)) / 60000);
+    if (!Number.isFinite(min) || min < 1) return "";
+    const h = Math.floor(min / 60), m = min % 60;
+    const t = h ? `${h} ${h === 1 ? "ora" : "ore"}${m ? ` e ${m} min` : ""}` : `${m} min`;
+    return ` · <b>da ${t}</b>`;
+  }
   /** Oggi, per una persona: { icon, text, cls, order, kind } (stessa regola ovunque). */
   function personToday(cf, noPhone) {
     const today = romeToday();
@@ -6130,19 +6175,19 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
       const prev = d.attendances.filter((a) => a.cf === cf && a.valid && a.date < today).sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp)))[0];
       const age = prev ? Date.now() - Date.parse(prev.timestamp) : Infinity;
       if (prev && prev.type === "ENTRATA" && age >= 0 && age < 12 * 3600000) {
-        const where = prev.place && prev.place.nome ? ` · ${esc(prev.place.nome)}` : "";
+        const where = whereHtml(prev);
         return { icon: "🟢", text: `al lavoro dalle <b>${esc(prev.time)}</b> (da ieri)${where}`, cls: "in", order: 0, kind: "in" };
       }
     }
     if (punches.length) {
       const last = punches[punches.length - 1];
       const first = punches.find((p) => p.type === "ENTRATA") || punches[0];
-      const where = last.place && last.place.nome ? ` · ${esc(last.place.nome)}` : "";
+      const where = whereHtml(last);
       if (last.type === "ENTRATA") return { icon: "🟢", text: `al lavoro dalle <b>${esc(first.time)}</b>${where}`, cls: "in", order: 0, kind: "in" };
       // fuori per un momento (scelto dall'operaio quando ha timbrato l'uscita)
-      if (last.motivo === "SERVIZIO") return { icon: "🧾", text: `fuori <b>per servizio</b> dalle <b>${esc(last.time)}</b>${where}`, cls: "in", order: 1, kind: "in" };
-      if (last.motivo === "PERMESSO") return { icon: "🏥", text: `in <b>permesso / visita</b> dalle <b>${esc(last.time)}</b>`, cls: "away", order: 3, kind: "away" };
-      if (last.motivo === "PERSONALE") return { icon: "🚪", text: `uscito <b>per motivi personali</b> alle <b>${esc(last.time)}</b>`, cls: "out", order: 2, kind: "out" };
+      if (last.motivo === "SERVIZIO") return { icon: "🧾", text: `fuori <b>per servizio</b> dalle <b>${esc(last.time)}</b>${sinceText(last.timestamp)}${where}`, cls: "in", order: 1, kind: "in" };
+      if (last.motivo === "PERMESSO") return { icon: "🏥", text: `in <b>permesso / visita</b> dalle <b>${esc(last.time)}</b>${sinceText(last.timestamp)}`, cls: "away", order: 3, kind: "away" };
+      if (last.motivo === "PERSONALE") return { icon: "🚪", text: `uscito <b>per motivi personali</b> alle <b>${esc(last.time)}</b>${sinceText(last.timestamp)}`, cls: "out", order: 2, kind: "out" };
       return { icon: "🔴", text: `uscito alle <b>${esc(last.time)}</b>${first.type === "ENTRATA" ? ` (entrato alle ${esc(first.time)})` : ""}${where}`, cls: "out", order: 2, kind: "out" };
     }
     if (manual.length) return { icon: "✍️", text: `ore scritte da te: ${esc(manual[0].in)}–${esc(manual[0].out)}`, cls: "out", order: 2, kind: "out" };
@@ -6196,12 +6241,14 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
       return;
     }
     const rows = [];
-    let nIn = 0, nOut = 0, nNone = 0, nAway = 0, nLate = 0;
+    let nIn = 0, nOut = 0, nNone = 0, nAway = 0, nLate = 0, nFar = 0;
     const lateNames = [];
     for (const [cf, who] of staff) {
       const st = personToday(cf, who.noPhone);
       if (st.kind === "in") nIn++; else if (st.kind === "out") nOut++; else if (st.kind === "away") nAway++; else if (st.kind === "late") { nLate++; lateNames.push([cf, who.name]); } else nNone++;
-      rows.push({ kind: st.kind, order: st.order, name: who.name, html: `<li class="${st.cls}"><span>${st.icon}</span><span class="who"><a href="#" data-person="${esc(cf)}">${esc(who.name)}</a></span><span>${st.text}</span></li>` });
+      const far = st.text.includes("data-far");
+      if (far) nFar++;
+      rows.push({ kind: st.kind, far, order: st.order, name: who.name, html: `<li class="${st.cls}"><span>${st.icon}</span><span class="who"><a href="#" data-person="${esc(cf)}">${esc(who.name)}</a></span><span>${st.text}</span></li>` });
     }
     rows.sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
     const [y, m, g] = today.split("-");
@@ -6213,9 +6260,10 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
     $("todayCount").innerHTML = big("in", "g", nIn, "al lavoro")
       + big("none", nNone + nLate ? "r" : "", nNone + nLate, nNone + nLate === 1 ? "non ha timbrato" : "non hanno timbrato")
       + big("todo", nTodo ? "y" : "", nTodo, "da decidere")
+      + (nFar ? big("far", "r", nFar, "⚠️ lontano dal posto") : "")
       + `<p class="note" style="grid-column:1/-1;margin:0">${[nOut && `🔴 ${nOut} ${nOut === 1 ? "uscito" : "usciti"}`, nAway && `🏖️ ${nAway} ${nAway === 1 ? "assente" : "assenti"}`, nLate && `⚠️ ${nLate} in ritardo`].filter(Boolean).join(" · ")}</p>`;
     const show = (k) => !f || f === "todo" || (f === "in" ? k === "in" : f === "out" ? k === "out" : k === "none" || k === "late");
-    let list = rows.filter((r) => show(r.kind));
+    let list = f === "far" && nFar ? rows.filter((r) => r.far) : rows.filter((r) => show(r.kind));
     let more = "";
     if (!f && staff.size > 12) {
       // tanti dipendenti: in vista solo chi e' al lavoro, in ritardo o fuori; gli altri con un clic
@@ -6232,6 +6280,11 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
     card.classList.remove("hidden");
   }
   window.__cartellinoToday = () => renderToday(); // test automatici
+  // Ogni minuto "Oggi" si rinfresca da solo (es. "fuori da 2 ore e 15 min"), anche senza la ricezione automatica.
+  setInterval(() => {
+    if (document.hidden || document.body.dataset.view !== "oggi" || AUTO.timer) return;
+    try { renderToday(); } catch { /* niente: riprova al minuto dopo */ }
+  }, 60000);
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-pshowall]");
     if (!b) return;
