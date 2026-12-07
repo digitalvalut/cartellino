@@ -564,6 +564,9 @@
       <p id="ruleEmailError" class="bad" style="min-height:1.2em;margin:6px 0 0"></p>
       <label class="note" style="display:block;margin-top:6px"><input type="checkbox" id="optConti"> Mostrami anche i conti delle ore in più (straordinari, saldo, banca ore)</label>
       <p class="note" style="margin:4px 0 0">Di solito non serve: le ore in più, le notti e i festivi li calcola il consulente con il contratto.</p>
+      <label class="note" style="display:block;margin-top:10px"><input type="checkbox" id="optStorico"> 📱 I dipendenti vedono sul telefono anche i <b>mesi passati</b></label>
+      <p class="note" style="margin:4px 0 0">Senza spunta vedono solo il mese in corso e le ferie. Lo storico completo resta sempre qui, a te.</p>
+      <p class="note" id="storicoStato" style="margin:4px 0 0;min-height:1.2em"></p>
   </section>
 
   <section class="card hidden" id="results">
@@ -3292,6 +3295,7 @@ var qrcode = function() {
     const corrections = [];
     const confirmations = []; // "Confermo le mie ore" del dipendente
     const caps = new Map(); // cf -> cosa sa fare la sua app (es. "saldoFerie")
+    const storico = new Map(); // cf -> il telefono mostra i mesi passati? (true/false, dal report piu' recente)
     const issues = [];
     const seen = new Map();
     const devices = new Map(); // cf -> Set(impronte)
@@ -3324,6 +3328,8 @@ var qrcode = function() {
       if (isIsoDateTime(c.exportedAt) && (!lastReport.has(c.cf) || c.exportedAt > lastReport.get(c.cf))) {
         lastReport.set(c.cf, c.exportedAt);
         caps.set(c.cf, new Set(Array.isArray(c.caps) ? c.caps.filter((x) => typeof x === "string").slice(0, 20) : []));
+        if (typeof c.storico === "boolean") storico.set(c.cf, { vede: c.storico, at: c.exportedAt });
+        else storico.delete(c.cf);
       }
 
       const all = [
@@ -3463,7 +3469,7 @@ var qrcode = function() {
     }
     attendances.sort((x, y) => x.timestamp.localeCompare(y.timestamp));
     leaves.sort((x, y) => x.startDate.localeCompare(y.startDate));
-    return { attendances, leaves, corrections, confirmations, caps, issues, devices, names, lastReport };
+    return { attendances, leaves, corrections, confirmations, caps, storico, issues, devices, names, lastReport };
   }
 
   /**
@@ -4488,7 +4494,7 @@ var qrcode = function() {
   const DEFAULT_APP_URL = "https://digitalvalut.github.io/cartellino/";
   const DEFAULT_LICENZE_URL = "https://digitalvalut.github.io/cartellino/licenze.json";
   const DEFAULT_CASSETTA_URL = "https://cartellino-cassetta.burbeng78.workers.dev";
-  const AREA_VERSION = "202612051354"; // sostituito quando si crea il pacchetto
+  const AREA_VERSION = "202612071754"; // sostituito quando si crea il pacchetto
   const COLORS = ["0F62FE", "15803D", "B91C1C", "7C3AED", "C2410C", "0F172A"];
   const MAX_FILE_MB = 20;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -4913,6 +4919,7 @@ var qrcode = function() {
     safeRender();
     renderToday();
     void archiveMonths();
+    void syncStorico().catch(() => { /* riprova al prossimo aggiornamento */ });
   }
   function safeRender() {
     try { renderStaff(); } catch { /* niente */ }
@@ -5297,6 +5304,7 @@ var qrcode = function() {
     if (item.k === "saldoFerie") return "ferie rimaste: " + item.giorni;
     if (item.k === "ferie") return (item.esito === "APPROVATA" ? "✓ " : "✗ ") + (item.etichetta || "richiesta");
     if (item.k === "mansione") return "nuova mansione: " + item.mansione;
+    if (item.k === "storico") return item.vede ? "vede i mesi passati" : "vede solo il mese in corso";
     return "non lavora più qui";
   }
   async function sendQueued(cf) {
@@ -5304,10 +5312,13 @@ var qrcode = function() {
     if (!items.length) return;
     const capsF = state.data && state.data.caps && state.data.caps.get(cf), ferF = ferieOf(cf);
     if (capsF && capsF.has("saldoFerie") && ferF) items.push({ k: "saldoFerie", giorni: ferF.left });
+    const stNeed = capsF && capsF.has("storico") && storicoDiverso(cf);
+    if (stNeed) items.push({ k: "storico", vede: storicoVede() });
     const who = (state.data && state.data.names.get(cf)) || cf;
     const link = await sendMessage("pacchetto", cf, { items }, `Risposte per ${who}`, `${items.length} ${items.length === 1 ? "risposta" : "risposte"} in un solo messaggio.`);
     if (!link) return;
     const o = outbox(); delete o[cf]; saveJson(OUT_STORE, o);
+    if (stNeed) { const mm = loadJson(STORICO_SENT); mm[cf] = { vede: storicoVede(), at: new Date().toISOString() }; saveJson(STORICO_SENT, mm); }
     const d = decisions();
     for (const it of items) if (it.k === "ferie" && d[it.richiesta]) d[it.richiesta].sent = true;
     saveJson(DEC_STORE, d);
@@ -5839,6 +5850,44 @@ ${leaves.map((l) => `<tr><td>${esc(l.name)}</td><td>${esc(LEAVE_LABEL[l.type] ||
   }
   const confirmCell = (c) => !c ? "" : c.esito === "OK" ? `<span class="pill ok" title="Confermate il ${esc(fmtDateTime(c.createdAt))}">✅ confermate</span>`
     : `<span class="pill bad" title="${esc(c.nota)}">✋ non giuste</span> <small>«${esc(c.nota)}»</small>`;
+  /** Storico sul telefono: scelta del datore (Impostazioni). Di base SI' (come sempre). */
+  function storicoVede() { return loadJson("cartellino.orario").storicoNo !== true; }
+  const STORICO_SENT = "cartellino.storicoInviato"; // cf -> { vede, at } ultimo invio
+  /**
+   * true se il telefono di quel dipendente oggi mostra una scelta DIVERSA da quella del datore.
+   * Cosa mostra: l'ultimo invio, se il telefono non ha ancora mandato un report dopo; altrimenti quello che dice
+   * il suo report (di base vede lo storico).
+   */
+  function storicoDiverso(cf) {
+    const now = state.data && state.data.storico && state.data.storico.get(cf);
+    const last = loadJson(STORICO_SENT)[cf];
+    const eff = last && (!now || String(now.at) <= String(last.at)) ? last.vede : now ? now.vede : true;
+    return eff !== storicoVede();
+  }
+  /**
+   * Manda la scelta "storico" ai telefoni che la capiscono (app nuova) e che oggi la hanno DIVERSA.
+   * Con la cassetta arriva da sola; senza, parte con il prossimo messaggio a quel dipendente (sendQueued).
+   * Si rimanda solo se il telefono, DOPO l'ultimo invio, dice ancora la cosa vecchia (niente invii a ripetizione).
+   */
+  async function syncStorico() {
+    const out = { sent: 0, queued: 0, old: 0 };
+    if (!state.data || !state.data.caps) return out;
+    const vede = storicoVede(), memo = loadJson(STORICO_SENT);
+    let changed = false;
+    for (const [cf, caps] of state.data.caps) {
+      if (!caps.has("storico")) { if (!vede) out.old++; continue; }
+      if (!storicoDiverso(cf)) continue; // gia' a posto (o gia' mandato: si aspetta il report)
+      if (!state.key || !state.company || !state.company.cassetta) { out.queued++; continue; }
+      try {
+        const signed = await L.createCompanyMessage(state.key, { tenantId: state.company.code, cf, kind: "pacchetto", items: [{ k: "storico", vede }] });
+        if (await autoDeliver(cf, signed)) { memo[cf] = { vede, at: new Date().toISOString() }; changed = true; out.sent++; }
+        else out.queued++;
+      } catch { out.queued++; }
+    }
+    if (changed) saveJson(STORICO_SENT, memo);
+    return out;
+  }
+
   /** Ferie rimaste anche sul telefono: solo se la sua app le sa mostrare e c'e' la cassetta (niente link da mandare). */
   async function pushFerie(cf) {
     const f = ferieOf(cf), caps = state.data && state.data.caps && state.data.caps.get(cf);
@@ -5880,6 +5929,7 @@ ${leaves.map((l) => `<tr><td>${esc(l.name)}</td><td>${esc(LEAVE_LABEL[l.type] ||
   }
   function fillRules() {
     $("optConti").checked = showConti();
+    $("optStorico").checked = storicoVede();
     const r = rules();
     $("ruleOre").value = String(r.oreGiorno);
     $("ruleSabato").checked = r.sabato;
@@ -5913,6 +5963,16 @@ ${leaves.map((l) => `<tr><td>${esc(l.name)}</td><td>${esc(LEAVE_LABEL[l.type] ||
   }
   for (const id of ["ruleOre", "ruleSabato", "rulePatrono", "ruleEmail", "ruleReportEmail", "ruleAlert"]) $(id).onchange = saveRules;
   $("optConti").onchange = () => { saveJson("cartellino.orario", { ...loadJson("cartellino.orario"), conti: $("optConti").checked }); safeRender(); };
+  $("optStorico").onchange = async () => {
+    saveJson("cartellino.orario", { ...loadJson("cartellino.orario"), storicoNo: !$("optStorico").checked });
+    const r = await syncStorico();
+    const vede = storicoVede();
+    $("storicoStato").textContent = !state.data ? "✔ Salvato: vale per i telefoni dei dipendenti appena arrivano i loro report."
+      : (r.sent ? `📬 Mandato da solo a ${r.sent} ${r.sent === 1 ? "telefono" : "telefoni"}. ` : "")
+        + (r.queued ? `✉️ Per ${r.queued} ${r.queued === 1 ? "dipendente arriva" : "dipendenti arriva"} con il prossimo messaggio che gli mandi. ` : "")
+        + (r.old ? `⏳ ${r.old} con l'app vecchia: vale appena la aggiornano.` : "")
+        || (vede ? "✔ Salvato: i dipendenti vedono anche i mesi passati." : "✔ Salvato: i dipendenti vedono solo il mese in corso.");
+  };
   fillRules();
   showReportEmail();
 
