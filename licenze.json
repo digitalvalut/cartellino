@@ -27,6 +27,11 @@
       "stato": "attivo",
       "scadenza": "2027-01-03",
       "prova": true
+    },
+    "COGEN2026": {
+      "stato": "attivo",
+      "scadenza": "2027-01-05",
+      "prova": true
     }
   }
 }
