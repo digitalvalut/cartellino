@@ -564,8 +564,14 @@
       <p id="ruleEmailError" class="bad" style="min-height:1.2em;margin:6px 0 0"></p>
       <label class="note" style="display:block;margin-top:6px"><input type="checkbox" id="optConti"> Mostrami anche i conti delle ore in più (straordinari, saldo, banca ore)</label>
       <p class="note" style="margin:4px 0 0">Di solito non serve: le ore in più, le notti e i festivi li calcola il consulente con il contratto.</p>
-      <label class="note" style="display:block;margin-top:10px"><input type="checkbox" id="optStorico"> 📱 I dipendenti vedono sul telefono anche i <b>mesi passati</b></label>
-      <p class="note" style="margin:4px 0 0">Senza spunta vedono solo il mese in corso e le ferie. Lo storico completo resta sempre qui, a te.</p>
+      <label class="note" style="display:block;margin-top:10px">📱 <b>Cosa vede il dipendente sul telefono?</b><br>
+        <select id="optMostra" style="width:auto;margin-top:4px">
+          <option value="tutto">Tutto: le sue ore, anche i mesi passati</option>
+          <option value="oggi">Solo le timbrature di oggi</option>
+          <option value="niente">Niente: solo la conferma quando timbra</option>
+        </select></label>
+      <p class="note" style="margin:4px 0 0">In tutti i casi timbra senza sbagliare e chiede ferie e permessi. Con "Solo oggi" o "Niente" le ore le hai solo tu
+        (se le chiede, gliele dai tu) e sui telefoni Android le foto dello schermo sono bloccate.</p>
       <p class="note" id="storicoStato" style="margin:4px 0 0;min-height:1.2em"></p>
   </section>
 
@@ -3295,7 +3301,7 @@ var qrcode = function() {
     const corrections = [];
     const confirmations = []; // "Confermo le mie ore" del dipendente
     const caps = new Map(); // cf -> cosa sa fare la sua app (es. "saldoFerie")
-    const storico = new Map(); // cf -> il telefono mostra i mesi passati? (true/false, dal report piu' recente)
+    const storico = new Map(); // cf -> cosa mostra oggi il telefono { vede, mostra?, at } (dal report piu' recente)
     const issues = [];
     const seen = new Map();
     const devices = new Map(); // cf -> Set(impronte)
@@ -3328,7 +3334,10 @@ var qrcode = function() {
       if (isIsoDateTime(c.exportedAt) && (!lastReport.has(c.cf) || c.exportedAt > lastReport.get(c.cf))) {
         lastReport.set(c.cf, c.exportedAt);
         caps.set(c.cf, new Set(Array.isArray(c.caps) ? c.caps.filter((x) => typeof x === "string").slice(0, 20) : []));
-        if (typeof c.storico === "boolean") storico.set(c.cf, { vede: c.storico, at: c.exportedAt });
+        if (typeof c.storico === "boolean") {
+          const mostra = ["tutto", "oggi", "niente"].includes(c.mostra) ? c.mostra : undefined;
+          storico.set(c.cf, { vede: c.storico, ...(mostra ? { mostra } : {}), at: c.exportedAt });
+        }
         else storico.delete(c.cf);
       }
 
@@ -4494,7 +4503,7 @@ var qrcode = function() {
   const DEFAULT_APP_URL = "https://digitalvalut.github.io/cartellino/";
   const DEFAULT_LICENZE_URL = "https://digitalvalut.github.io/cartellino/licenze.json";
   const DEFAULT_CASSETTA_URL = "https://cartellino-cassetta.burbeng78.workers.dev";
-  const AREA_VERSION = "202612071754"; // sostituito quando si crea il pacchetto
+  const AREA_VERSION = "202612072103"; // sostituito quando si crea il pacchetto
   const COLORS = ["0F62FE", "15803D", "B91C1C", "7C3AED", "C2410C", "0F172A"];
   const MAX_FILE_MB = 20;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -5304,7 +5313,7 @@ var qrcode = function() {
     if (item.k === "saldoFerie") return "ferie rimaste: " + item.giorni;
     if (item.k === "ferie") return (item.esito === "APPROVATA" ? "✓ " : "✗ ") + (item.etichetta || "richiesta");
     if (item.k === "mansione") return "nuova mansione: " + item.mansione;
-    if (item.k === "storico") return item.vede ? "vede i mesi passati" : "vede solo il mese in corso";
+    if (item.k === "storico") return { tutto: "vede tutte le sue ore", oggi: "vede solo le timbrature di oggi", niente: "vede solo la conferma quando timbra" }[item.mostra] || (item.vede ? "vede tutte le sue ore" : "vede solo il mese in corso");
     return "non lavora più qui";
   }
   async function sendQueued(cf) {
@@ -5313,12 +5322,12 @@ var qrcode = function() {
     const capsF = state.data && state.data.caps && state.data.caps.get(cf), ferF = ferieOf(cf);
     if (capsF && capsF.has("saldoFerie") && ferF) items.push({ k: "saldoFerie", giorni: ferF.left });
     const stNeed = capsF && capsF.has("storico") && storicoDiverso(cf);
-    if (stNeed) items.push({ k: "storico", vede: storicoVede() });
+    if (stNeed) items.push(mostraItem());
     const who = (state.data && state.data.names.get(cf)) || cf;
     const link = await sendMessage("pacchetto", cf, { items }, `Risposte per ${who}`, `${items.length} ${items.length === 1 ? "risposta" : "risposte"} in un solo messaggio.`);
     if (!link) return;
     const o = outbox(); delete o[cf]; saveJson(OUT_STORE, o);
-    if (stNeed) { const mm = loadJson(STORICO_SENT); mm[cf] = { vede: storicoVede(), at: new Date().toISOString() }; saveJson(STORICO_SENT, mm); }
+    if (stNeed) { const mm = loadJson(STORICO_SENT); mm[cf] = { mostra: mostraPer(capsF), at: new Date().toISOString() }; saveJson(STORICO_SENT, mm); }
     const d = decisions();
     for (const it of items) if (it.k === "ferie" && d[it.richiesta]) d[it.richiesta].sent = true;
     saveJson(DEC_STORE, d);
@@ -5850,37 +5859,51 @@ ${leaves.map((l) => `<tr><td>${esc(l.name)}</td><td>${esc(LEAVE_LABEL[l.type] ||
   }
   const confirmCell = (c) => !c ? "" : c.esito === "OK" ? `<span class="pill ok" title="Confermate il ${esc(fmtDateTime(c.createdAt))}">✅ confermate</span>`
     : `<span class="pill bad" title="${esc(c.nota)}">✋ non giuste</span> <small>«${esc(c.nota)}»</small>`;
-  /** Storico sul telefono: scelta del datore (Impostazioni). Di base SI' (come sempre). */
-  function storicoVede() { return loadJson("cartellino.orario").storicoNo !== true; }
-  const STORICO_SENT = "cartellino.storicoInviato"; // cf -> { vede, at } ultimo invio
   /**
-   * true se il telefono di quel dipendente oggi mostra una scelta DIVERSA da quella del datore.
+   * Cosa vede il dipendente sul telefono: scelta del datore (Impostazioni). Di base "tutto" (come sempre).
+   * "oggi" = solo le timbrature di oggi; "niente" = solo la conferma quando timbra. (Prima era una spunta si'/no.)
+   */
+  const MOSTRA = ["tutto", "oggi", "niente"];
+  function mostraScelta() {
+    const o = loadJson("cartellino.orario");
+    return MOSTRA.includes(o.mostra) ? o.mostra : o.storicoNo === true ? "oggi" : "tutto";
+  }
+  /** La voce firmata da mandare: "mostra" per le app nuove, "vede" per le app 30 (che sanno solo si'/no). */
+  const mostraItem = () => ({ k: "storico", vede: mostraScelta() === "tutto", mostra: mostraScelta() });
+  /** Cosa DEVE mostrare quel telefono: le app 30 (senza "mostra") sanno fare solo "tutto" o "mese in corso". */
+  const mostraPer = (caps) => caps && caps.has("mostra") ? mostraScelta() : mostraScelta() === "tutto" ? "tutto" : "mese";
+  const modeOf = (x) => !x ? null : MOSTRA.includes(x.mostra) ? x.mostra : x.vede === false ? "mese" : "tutto";
+  const STORICO_SENT = "cartellino.storicoInviato"; // cf -> { mostra, at } ultimo invio
+  /**
+   * true se il telefono di quel dipendente oggi mostra una cosa DIVERSA dalla scelta del datore.
    * Cosa mostra: l'ultimo invio, se il telefono non ha ancora mandato un report dopo; altrimenti quello che dice
-   * il suo report (di base vede lo storico).
+   * il suo report (di base "tutto").
    */
   function storicoDiverso(cf) {
+    const caps = state.data && state.data.caps && state.data.caps.get(cf);
     const now = state.data && state.data.storico && state.data.storico.get(cf);
     const last = loadJson(STORICO_SENT)[cf];
-    const eff = last && (!now || String(now.at) <= String(last.at)) ? last.vede : now ? now.vede : true;
-    return eff !== storicoVede();
+    const eff = last && (!now || String(now.at) <= String(last.at)) ? modeOf(last) : modeOf(now) || "tutto";
+    return eff !== mostraPer(caps);
   }
   /**
-   * Manda la scelta "storico" ai telefoni che la capiscono (app nuova) e che oggi la hanno DIVERSA.
+   * Manda la scelta ai telefoni che la capiscono (app 30 e nuove) e che oggi la hanno DIVERSA.
    * Con la cassetta arriva da sola; senza, parte con il prossimo messaggio a quel dipendente (sendQueued).
    * Si rimanda solo se il telefono, DOPO l'ultimo invio, dice ancora la cosa vecchia (niente invii a ripetizione).
    */
   async function syncStorico() {
-    const out = { sent: 0, queued: 0, old: 0 };
+    const out = { sent: 0, queued: 0, old: 0, half: 0 };
     if (!state.data || !state.data.caps) return out;
-    const vede = storicoVede(), memo = loadJson(STORICO_SENT);
+    const scelta = mostraScelta(), memo = loadJson(STORICO_SENT);
     let changed = false;
     for (const [cf, caps] of state.data.caps) {
-      if (!caps.has("storico")) { if (!vede) out.old++; continue; }
+      if (!caps.has("storico")) { if (scelta !== "tutto") out.old++; continue; }
+      if (scelta !== "tutto" && !caps.has("mostra")) out.half++; // app 30: per ora solo "mese in corso"
       if (!storicoDiverso(cf)) continue; // gia' a posto (o gia' mandato: si aspetta il report)
       if (!state.key || !state.company || !state.company.cassetta) { out.queued++; continue; }
       try {
-        const signed = await L.createCompanyMessage(state.key, { tenantId: state.company.code, cf, kind: "pacchetto", items: [{ k: "storico", vede }] });
-        if (await autoDeliver(cf, signed)) { memo[cf] = { vede, at: new Date().toISOString() }; changed = true; out.sent++; }
+        const signed = await L.createCompanyMessage(state.key, { tenantId: state.company.code, cf, kind: "pacchetto", items: [mostraItem()] });
+        if (await autoDeliver(cf, signed)) { memo[cf] = { mostra: mostraPer(caps), at: new Date().toISOString() }; changed = true; out.sent++; }
         else out.queued++;
       } catch { out.queued++; }
     }
@@ -5929,7 +5952,7 @@ ${leaves.map((l) => `<tr><td>${esc(l.name)}</td><td>${esc(LEAVE_LABEL[l.type] ||
   }
   function fillRules() {
     $("optConti").checked = showConti();
-    $("optStorico").checked = storicoVede();
+    $("optMostra").value = mostraScelta();
     const r = rules();
     $("ruleOre").value = String(r.oreGiorno);
     $("ruleSabato").checked = r.sabato;
@@ -5963,15 +5986,17 @@ ${leaves.map((l) => `<tr><td>${esc(l.name)}</td><td>${esc(LEAVE_LABEL[l.type] ||
   }
   for (const id of ["ruleOre", "ruleSabato", "rulePatrono", "ruleEmail", "ruleReportEmail", "ruleAlert"]) $(id).onchange = saveRules;
   $("optConti").onchange = () => { saveJson("cartellino.orario", { ...loadJson("cartellino.orario"), conti: $("optConti").checked }); safeRender(); };
-  $("optStorico").onchange = async () => {
-    saveJson("cartellino.orario", { ...loadJson("cartellino.orario"), storicoNo: !$("optStorico").checked });
+  $("optMostra").onchange = async () => {
+    const o = loadJson("cartellino.orario"); delete o.storicoNo;
+    saveJson("cartellino.orario", { ...o, mostra: $("optMostra").value });
     const r = await syncStorico();
-    const vede = storicoVede();
-    $("storicoStato").textContent = !state.data ? "✔ Salvato: vale per i telefoni dei dipendenti appena arrivano i loro report."
-      : (r.sent ? `📬 Mandato da solo a ${r.sent} ${r.sent === 1 ? "telefono" : "telefoni"}. ` : "")
+    const what = { tutto: "i dipendenti vedono le loro ore, anche i mesi passati.", oggi: "i dipendenti vedono solo le timbrature di oggi.", niente: "i dipendenti vedono solo la conferma quando timbrano." }[mostraScelta()];
+    $("storicoStato").textContent = "✔ Salvato: " + what + " "
+      + (!state.data ? "Arriva ai telefoni appena mandano il loro report." :
+        (r.sent ? `📬 Mandato da solo a ${r.sent} ${r.sent === 1 ? "telefono" : "telefoni"}. ` : "")
         + (r.queued ? `✉️ Per ${r.queued} ${r.queued === 1 ? "dipendente arriva" : "dipendenti arriva"} con il prossimo messaggio che gli mandi. ` : "")
-        + (r.old ? `⏳ ${r.old} con l'app vecchia: vale appena la aggiornano.` : "")
-        || (vede ? "✔ Salvato: i dipendenti vedono anche i mesi passati." : "✔ Salvato: i dipendenti vedono solo il mese in corso.");
+        + (r.half ? `⏳ ${r.half} con l'app non aggiornata: per ora vede solo il mese in corso. ` : "")
+        + (r.old ? `⏳ ${r.old} con l'app vecchia: vale appena la aggiornano.` : ""));
   };
   fillRules();
   showReportEmail();
