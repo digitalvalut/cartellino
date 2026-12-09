@@ -2,8 +2,7 @@
   "clienti": {
     "DEMO": {
       "stato": "attivo",
-      "scadenza": "2027-12-09",
-      "dipendenti": 20
+      "scadenza": "2027-12-09"
     },
     "PROVA2026": {
       "stato": "attivo",
