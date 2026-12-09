@@ -9,9 +9,7 @@
       "scadenza": "2027-01-27"
     },
     "SALOMON2026": {
-      "stato": "attivo",
-      "scadenza": "2026-12-22",
-      "prova": true
+      "stato": "attivo"
     },
     "SANTAMARIA2026": {
       "stato": "attivo",
