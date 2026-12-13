@@ -4500,7 +4500,7 @@ var qrcode = function() {
   const DEFAULT_APP_URL = "https://digitalvalut.github.io/cartellino/";
   const DEFAULT_LICENZE_URL = "https://digitalvalut.github.io/cartellino/licenze.json";
   const DEFAULT_CASSETTA_URL = "https://cartellino-cassetta.burbeng78.workers.dev";
-  const AREA_VERSION = "202612131217"; // sostituito quando si crea il pacchetto
+  const AREA_VERSION = "202612131327"; // sostituito quando si crea il pacchetto
   const COLORS = ["0F62FE", "15803D", "B91C1C", "7C3AED", "C2410C", "0F172A"];
   const MAX_FILE_MB = 20;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -5875,10 +5875,12 @@ ${leaves.map((l) => `<tr><td>${esc(l.name)}</td><td>${esc(LEAVE_LABEL[l.type] ||
   const mostraPer = (caps) => (caps && caps.has("mostra") ? mostraScelta() : mostraScelta() === "tutto" ? "tutto" : "mese")
     + "|" + (caps && caps.has("ferieSpente") && !ferieSi() ? "no" : "si");
   const modeOf = (x) => !x ? null : (MOSTRA.includes(x.mostra) ? x.mostra : x.vede === false ? "mese" : "tutto") + "|" + (x.ferie === false ? "no" : "si");
+  /** La scelta del datore in una parola ("scelta|ferie"): serve a sapere se e' cambiata dall'ultimo invio. */
+  const sceltaCfg = () => mostraScelta() + "|" + (ferieSi() ? "si" : "no");
   /** Memoria dell'invio a quel telefono (nello stesso formato del suo report). */
   const memoOf = (caps) => {
     const [m, f] = mostraPer(caps).split("|");
-    return { ...(m === "mese" ? {} : { mostra: m }), vede: m === "tutto", ferie: f !== "no", at: new Date().toISOString() };
+    return { ...(m === "mese" ? {} : { mostra: m }), vede: m === "tutto", ferie: f !== "no", cfg: sceltaCfg(), at: new Date().toISOString() };
   };
   const STORICO_SENT = "cartellino.storicoInviato"; // cf -> { mostra, ferie, at } ultimo invio
   /**
@@ -5891,7 +5893,11 @@ ${leaves.map((l) => `<tr><td>${esc(l.name)}</td><td>${esc(LEAVE_LABEL[l.type] ||
     const now = state.data && state.data.storico && state.data.storico.get(cf);
     const last = loadJson(STORICO_SENT)[cf];
     const eff = last && (!now || String(now.at) <= String(last.at)) ? modeOf(last) : modeOf(now) || "tutto|si";
-    return eff !== mostraPer(caps);
+    if (eff !== mostraPer(caps)) return true;
+    // Telefono che forse ha appena aggiornato l'app ma non l'ha ancora detto (lo dice solo con il prossimo report):
+    // a ogni cambio di scelta gli si manda UNA volta la scelta intera, ferie comprese (le app vecchie la ignorano).
+    if (caps && caps.has("storico") && !caps.has("ferieSpente")) return last ? last.cfg !== sceltaCfg() : !ferieSi();
+    return false;
   }
   /**
    * Manda la scelta ai telefoni che la capiscono (app 30 e nuove) e che oggi la hanno DIVERSA.
