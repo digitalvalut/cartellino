@@ -487,39 +487,42 @@
 
   <section class="card hidden noprint" id="places">
     <h2 class="ih"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Luoghi e mezzi</h2>
-    <p class="sec-note">Un cartello per ogni sede, cantiere o mezzo (camion, furgone, taxi). Nessuno lo può falsificare.</p>
+    <p class="sec-note">Un cartello per ogni posto dove si timbra: sede, cantiere o mezzo. Nessuno lo può falsificare.</p>
     <div id="placesLocked" class="note">Scrivi prima la tua password nel riquadro "I report dei dipendenti".</div>
     <div id="placesBox" class="hidden">
+      <div class="row" style="align-items:flex-end;margin-top:6px">
+        <div><label class="field" for="placeName">Nome</label><input type="text" id="placeName" placeholder="Es. Cantiere Via Roma" maxlength="60" style="max-width:240px"></div>
+        <div><label class="field" for="placeType">È un…</label>
+          <select id="placeType"><option value="luogo">📍 Posto (ufficio, negozio, cantiere)</option><option value="mezzo">🚚 Mezzo (camion, autobus, furgone)</option></select></div>
+        <label class="hidden" id="placeKmBox" style="align-self:center"><input type="checkbox" id="placeKm"> 🔢 Chiedi i km del contachilometri</label>
+        <button class="primary" id="placeAdd">➕ Aggiungi</button>
+      </div>
+      <details id="placeMore" style="margin:8px 0">
+        <summary class="note" style="cursor:pointer;font-size:15px">🗺️ Posizione sulla mappa <span class="muted">(facoltativa: serve solo per il controllo posizione)</span></summary>
+        <div class="row" style="align-items:flex-end;margin-top:6px">
+          <div><label class="field" for="placeCoords">Posizione</label><input type="text" id="placeCoords" placeholder="41.902800, 12.496400" style="max-width:200px">
+            <button class="btn-small" id="placeMapBtn" type="button">🗺️ Scegli sulla mappa</button>
+            <button class="btn-small" id="placeSatBtn" type="button" title="Apre Google Maps con la foto dal satellite">🛰️ Trova sul satellite</button>
+            <span id="placeCoordsOk" class="note" style="display:block;min-height:1.2em"></span></div>
+          <div><label class="field" for="placeRadius">Zona intorno</label>
+            <select id="placeRadius"><option value="100">100 m</option><option value="200" selected>200 m</option><option value="500">500 m</option><option value="1000">1 km</option></select></div>
+        </div>
+        <p class="note">Premi <b>🗺️ Scegli sulla mappa</b>, cerca l'indirizzo e tocca l'ingresso.
+          <b>In campagna, senza via:</b> <b>🛰️ Trova sul satellite</b> → clic destro sul punto → clic sui due numeri → incollali qui.
+          Dopo la stampa, con il <b>QR di prova</b> controlli sul posto che la zona sia giusta.</p>
+      </details>
+      <p class="note" id="placeMezzoNote">🚚 Hai mezzi? Crea anche il <b>Deposito</b>: l'autista timbra lì a inizio e fine giornata.</p>
+      <p id="placeError" class="bad" style="min-height:1.2em"></p>
+      <div class="tablewrap"><table id="tPlaces"></table></div>
+      <h3 style="font-size:16px;margin:16px 0 4px">Regole dei cartelli</h3>
       <label class="note" style="display:block;margin:6px 0"><input type="checkbox" id="optInvitati">
-        <b>Solo dipendenti invitati</b> (consigliato): il cartello serve solo a timbrare; nessuno può registrarsi da solo.</label>
+        <b>Solo dipendenti invitati</b> (consigliato): nessuno può registrarsi da solo.</label>
       <label class="note" style="display:block;margin:6px 0"><input type="checkbox" id="optGps">
-        <b>Controllo della posizione (GPS) nel momento della timbratura</b>: il telefono salva solo "sul posto" o "lontano", mai le coordinate.</label>
+        <b>Controllo della posizione</b> quando timbra: si salva solo "sul posto" o "lontano", mai dove.</label>
       <div id="gpsLegal" class="hidden" style="margin:8px 0">
         <button class="primary btn-small" id="gpsConfirm">Accendi il controllo posizione</button>
       </div>
       <p id="gpsState" class="note"></p>
-
-      <div class="row" style="align-items:flex-end;margin-top:10px">
-        <div><label class="field" for="placeType">Tipo</label>
-          <select id="placeType"><option value="luogo">📍 Luogo (ufficio, cantiere)</option><option value="mezzo">🚚 Mezzo (camion, autobus, furgone)</option></select></div>
-        <div><label class="field" for="placeName">Nome</label><input type="text" id="placeName" placeholder="Es. Cantiere Via Roma" maxlength="60" style="max-width:240px"></div>
-        <div><label class="field" for="placeCoords">Posizione (facoltativa)</label><input type="text" id="placeCoords" placeholder="41.902800, 12.496400" style="max-width:200px">
-          <button class="btn-small" id="placeMapBtn" type="button">🗺️ Scegli sulla mappa</button>
-          <button class="btn-small" id="placeSatBtn" type="button" title="Apre Google Maps con la foto dal satellite">🛰️ Trova sul satellite</button>
-          <span id="placeCoordsOk" class="note" style="display:block;min-height:1.2em"></span></div>
-        <div><label class="field" for="placeRadius">Raggio</label>
-          <select id="placeRadius"><option value="100">100 m</option><option value="200" selected>200 m</option><option value="500">500 m</option><option value="1000">1 km</option></select></div>
-        <label class="hidden" id="placeKmBox" style="align-self:center"><input type="checkbox" id="placeKm"> 🔢 Chiedi i km del contachilometri</label>
-        <button class="primary" id="placeAdd">Aggiungi luogo</button>
-      </div>
-      <p class="note">Hai mezzi (furgoni, camion, taxi)? Crea anche il <b>Deposito</b> (con la posizione): l'autista timbra lì all'inizio e alla fine
-        della giornata. Se vuoi, sul mezzo gli fai scrivere anche i <b>km</b> (spunta "Chiedi i km"). Così sai che è arrivato e quanti km ha fatto, senza seguirlo con il GPS.</p>
-      <p class="note">Posizione: premi <b>🗺️ Scegli sulla mappa</b>, cerca l'indirizzo e tocca l'ingresso. Senza posizione il cartello è un "QR libero".<br>
-        <b>In campagna, senza via</b> (linee ferroviarie, terreni): premi <b>🛰️ Trova sul satellite</b> → si apre Google Maps →
-        <b>clic destro</b> sul punto → <b>clic sui due numeri</b> (si copiano) → torna qui e <b>incollali</b> in "Posizione".
-        Dopo la stampa, con il <b>QR di prova</b> controlli sul posto che la zona sia giusta.</p>
-      <p id="placeError" class="bad" style="min-height:1.2em"></p>
-      <div class="tablewrap"><table id="tPlaces"></table></div>
     </div>
   </section>
   <details class="card noprint hidden" id="moreSettings">
@@ -534,8 +537,7 @@
   </details>
   <section class="card hidden noprint" id="autoCard">
     <h2 class="ih"><svg class="ic" aria-hidden="true"><use href="#i-inbox"/></svg>Ricevi timbrature e richieste in automatico</h2>
-    <p class="sec-note">Timbrature e richieste arrivano <b>da sole</b>, e le tue risposte arrivano da sole ai dipendenti. Niente report, niente WhatsApp.
-      Viaggiano <b>chiusi a chiave</b>: li apri solo tu.</p>
+    <p class="sec-note">Consigliato. Timbrature e richieste arrivano <b>da sole</b>, le tue risposte arrivano da sole ai telefoni. Tutto chiuso a chiave: lo apri solo tu.</p>
     <label class="note" style="display:block;font-size:16px"><input type="checkbox" id="optAuto"> <b>Ricevi in automatico</b></label>
     <p id="autoState" class="note" style="min-height:1.2em"></p>
   </section>
@@ -549,8 +551,9 @@
 
   <section class="card hidden noprint" id="rulesCard">
     <h2 class="ih"><svg class="ic" aria-hidden="true"><use href="#i-building"/></svg>Dati della ditta</h2>
-    <p class="sec-note">Si fa una volta sola. Le ore di lavoro di ogni persona si scrivono nella sua cartella (Dipendenti → il suo nome).</p>
-      <div class="row" style="margin-top:10px;align-items:flex-end">
+    <p class="sec-note">Si fa una volta sola. L'orario di ogni persona si scrive nella sua cartella (Dipendenti → il suo nome).</p>
+      <h3 style="font-size:16px;margin:12px 0 2px">🏢 La ditta</h3>
+      <div class="row" style="margin-top:4px;align-items:flex-end">
         <label class="note">⏰ Avvisami se a quest'ora qualcuno non è ancora arrivato<br><input id="ruleAlert" type="time" style="width:120px"> <span class="muted">(vuoto = nessun avviso)</span></label>
         <label class="note">🎉 Santo patrono del paese (gg/mm)<br><input id="rulePatrono" placeholder="es. 29/06" style="width:110px"></label>
         <label class="note">✉️ Email del consulente<br><input id="ruleEmail" type="email" placeholder="nome@esempio.it" style="width:260px"></label>
@@ -558,18 +561,19 @@
         <span class="hidden"><input id="ruleOre" type="number"><input id="ruleSabato" type="checkbox"></span>
       </div>
       <p id="ruleEmailError" class="bad" style="min-height:1.2em;margin:6px 0 0"></p>
-      <label class="note" style="display:block;margin-top:6px"><input type="checkbox" id="optConti"> Mostrami anche i conti delle ore in più (straordinari, saldo, banca ore)</label>
-      <p class="note" style="margin:4px 0 0">Di solito non serve: le ore in più, le notti e i festivi li calcola il consulente con il contratto.</p>
-      <label class="note" style="display:block;margin-top:10px">📱 <b>Cosa vede il dipendente sul telefono?</b><br>
+      <h3 style="font-size:16px;margin:14px 0 2px">📱 Il telefono del dipendente</h3>
+      <label class="note" style="display:block;margin-top:4px"><b>Cosa vede?</b><br>
         <select id="optMostra" style="width:auto;margin-top:4px">
           <option value="tutto">Tutto: le sue ore, anche i mesi passati</option>
           <option value="oggi">Solo le timbrature di oggi</option>
           <option value="niente">Niente: solo la conferma quando timbra</option>
         </select></label>
       <label class="note" style="display:block;margin-top:8px"><input type="checkbox" id="optNoFerie"> 🏖️ <b>Togli ferie e permessi</b> dal telefono: solo timbrature</label>
-      <p class="note" style="margin:4px 0 0">In tutti i casi timbra senza sbagliare; ferie e permessi li chiede dal telefono, se non li togli. Con "Solo oggi" o "Niente" le ore le hai solo tu
-        (se le chiede, gliele dai tu) e sui telefoni Android le foto dello schermo sono bloccate.</p>
+      <p class="note" style="margin:4px 0 0">Timbra sempre senza sbagliare. Con "Solo oggi" o "Niente" le ore le hai solo tu e su Android le foto dello schermo sono bloccate.</p>
       <p class="note" id="storicoStato" style="margin:4px 0 0;min-height:1.2em"></p>
+      <h3 style="font-size:16px;margin:14px 0 2px">🧮 I conti</h3>
+      <label class="note" style="display:block;margin-top:4px"><input type="checkbox" id="optConti"> Mostrami anche straordinari, saldo e banca ore</label>
+      <p class="note" style="margin:4px 0 0">Di solito non serve: li calcola il consulente con il contratto.</p>
   </section>
 
   <section class="card hidden" id="results">
@@ -579,10 +583,10 @@
     <div id="monthCheck" class="noprint"></div>
     <div class="row noprint" id="sendRow" style="align-items:center;margin:4px 0 14px">
       <button class="primary big" id="sendBtn">✉️ Manda TUTTO al consulente</button>
-      <span class="note">Altri formati:</span>
+      <details id="otherFormats" style="display:inline-block"><summary class="note" style="cursor:pointer">▸ Altri formati</summary>
       <button class="btn-small" id="xlsxBtn">📊 Scarica Excel</button>
       <button class="btn-small" id="payBtn" title="Da importare nel programma paghe del consulente (Buffetti, Zucchetti, TeamSystem...)">📄 File per programma paghe</button>
-      <button class="btn-small" id="pdfBtn">📄 PDF</button>
+      <button class="btn-small" id="pdfBtn">📄 PDF</button></details>
     </div>
     <details class="noprint" id="notesBox" style="border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0 0 14px">
       <summary style="cursor:pointer;font-weight:800">✍️ Note per il consulente <span id="notesCount" class="note"></span></summary>
@@ -4500,7 +4504,7 @@ var qrcode = function() {
   const DEFAULT_APP_URL = "https://digitalvalut.github.io/cartellino/";
   const DEFAULT_LICENZE_URL = "https://digitalvalut.github.io/cartellino/licenze.json";
   const DEFAULT_CASSETTA_URL = "https://cartellino-cassetta.burbeng78.workers.dev";
-  const AREA_VERSION = "202612131327"; // sostituito quando si crea il pacchetto
+  const AREA_VERSION = "202612131403"; // sostituito quando si crea il pacchetto
   const COLORS = ["0F62FE", "15803D", "B91C1C", "7C3AED", "C2410C", "0F172A"];
   const MAX_FILE_MB = 20;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -5547,6 +5551,7 @@ var qrcode = function() {
     $("placeCoords").disabled = $("placeRadius").disabled = mezzo;
     $("placeName").placeholder = mezzo ? "Es. Camion AB123CD" : "Es. Cantiere Via Roma";
     $("placeKmBox").classList.toggle("hidden", !mezzo);
+    $("placeMore").classList.toggle("hidden", mezzo); // un mezzo non ha una posizione fissa
   };
   $("placeAdd").onclick = () => {
     const nome = $("placeName").value.replace(/\s+/g, " ").trim();
