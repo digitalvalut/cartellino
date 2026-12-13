@@ -494,12 +494,8 @@
         <b>Solo dipendenti invitati</b> (consigliato): il cartello serve solo a timbrare; nessuno può registrarsi da solo.</label>
       <label class="note" style="display:block;margin:6px 0"><input type="checkbox" id="optGps">
         <b>Controllo della posizione (GPS) nel momento della timbratura</b>: il telefono salva solo "sul posto" o "lontano", mai le coordinate.</label>
-      <div id="gpsLegal" class="hidden" style="border:2px solid #f59e0b;background:#fffbeb;border-radius:12px;padding:12px;margin:8px 0">
-        <p class="note" style="margin:0 0 8px"><b>⚠️ Prima di accendere il GPS (art. 4 Statuto dei Lavoratori, GDPR):</b> serve l'accordo con le RSA/RSU
-          oppure l'autorizzazione dell'Ispettorato del Lavoro, e un'informativa ai dipendenti. Il consenso del singolo dipendente NON basta.</p>
-        <label class="note"><input type="checkbox" id="gpsDeclare"> Dichiaro di avere l'accordo sindacale o l'autorizzazione dell'Ispettorato
-          e di aver informato i dipendenti. Mi assumo la responsabilità di questa scelta.</label>
-        <div style="margin-top:8px"><button class="primary btn-small" id="gpsConfirm">Accendi il controllo posizione</button></div>
+      <div id="gpsLegal" class="hidden" style="margin:8px 0">
+        <button class="primary btn-small" id="gpsConfirm">Accendi il controllo posizione</button>
       </div>
       <p id="gpsState" class="note"></p>
 
@@ -570,7 +566,8 @@
           <option value="oggi">Solo le timbrature di oggi</option>
           <option value="niente">Niente: solo la conferma quando timbra</option>
         </select></label>
-      <p class="note" style="margin:4px 0 0">In tutti i casi timbra senza sbagliare e chiede ferie e permessi. Con "Solo oggi" o "Niente" le ore le hai solo tu
+      <label class="note" style="display:block;margin-top:8px"><input type="checkbox" id="optNoFerie"> 🏖️ <b>Togli ferie e permessi</b> dal telefono: solo timbrature</label>
+      <p class="note" style="margin:4px 0 0">In tutti i casi timbra senza sbagliare; ferie e permessi li chiede dal telefono, se non li togli. Con "Solo oggi" o "Niente" le ore le hai solo tu
         (se le chiede, gliele dai tu) e sui telefoni Android le foto dello schermo sono bloccate.</p>
       <p class="note" id="storicoStato" style="margin:4px 0 0;min-height:1.2em"></p>
   </section>
@@ -3336,7 +3333,7 @@ var qrcode = function() {
         caps.set(c.cf, new Set(Array.isArray(c.caps) ? c.caps.filter((x) => typeof x === "string").slice(0, 20) : []));
         if (typeof c.storico === "boolean") {
           const mostra = ["tutto", "oggi", "niente"].includes(c.mostra) ? c.mostra : undefined;
-          storico.set(c.cf, { vede: c.storico, ...(mostra ? { mostra } : {}), at: c.exportedAt });
+          storico.set(c.cf, { vede: c.storico, ...(mostra ? { mostra } : {}), ...(typeof c.ferie === "boolean" ? { ferie: c.ferie } : {}), at: c.exportedAt });
         }
         else storico.delete(c.cf);
       }
@@ -4503,7 +4500,7 @@ var qrcode = function() {
   const DEFAULT_APP_URL = "https://digitalvalut.github.io/cartellino/";
   const DEFAULT_LICENZE_URL = "https://digitalvalut.github.io/cartellino/licenze.json";
   const DEFAULT_CASSETTA_URL = "https://cartellino-cassetta.burbeng78.workers.dev";
-  const AREA_VERSION = "202612072103"; // sostituito quando si crea il pacchetto
+  const AREA_VERSION = "202612131217"; // sostituito quando si crea il pacchetto
   const COLORS = ["0F62FE", "15803D", "B91C1C", "7C3AED", "C2410C", "0F172A"];
   const MAX_FILE_MB = 20;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -5313,7 +5310,8 @@ var qrcode = function() {
     if (item.k === "saldoFerie") return "ferie rimaste: " + item.giorni;
     if (item.k === "ferie") return (item.esito === "APPROVATA" ? "✓ " : "✗ ") + (item.etichetta || "richiesta");
     if (item.k === "mansione") return "nuova mansione: " + item.mansione;
-    if (item.k === "storico") return { tutto: "vede tutte le sue ore", oggi: "vede solo le timbrature di oggi", niente: "vede solo la conferma quando timbra" }[item.mostra] || (item.vede ? "vede tutte le sue ore" : "vede solo il mese in corso");
+    if (item.k === "storico") return ({ tutto: "vede tutte le sue ore", oggi: "vede solo le timbrature di oggi", niente: "vede solo la conferma quando timbra" }[item.mostra] || (item.vede ? "vede tutte le sue ore" : "vede solo il mese in corso"))
+      + (item.ferie === false ? "; niente ferie e permessi dal telefono" : "");
     return "non lavora più qui";
   }
   async function sendQueued(cf) {
@@ -5327,7 +5325,7 @@ var qrcode = function() {
     const link = await sendMessage("pacchetto", cf, { items }, `Risposte per ${who}`, `${items.length} ${items.length === 1 ? "risposta" : "risposte"} in un solo messaggio.`);
     if (!link) return;
     const o = outbox(); delete o[cf]; saveJson(OUT_STORE, o);
-    if (stNeed) { const mm = loadJson(STORICO_SENT); mm[cf] = { mostra: mostraPer(capsF), at: new Date().toISOString() }; saveJson(STORICO_SENT, mm); }
+    if (stNeed) { const mm = loadJson(STORICO_SENT); mm[cf] = memoOf(capsF); saveJson(STORICO_SENT, mm); }
     const d = decisions();
     for (const it of items) if (it.k === "ferie" && d[it.richiesta]) d[it.richiesta].sent = true;
     saveJson(DEC_STORE, d);
@@ -5456,7 +5454,7 @@ var qrcode = function() {
   });
 
   // ---------------------------------------------------------- foglio per i dipendenti = QR della Sede
-  /** Il controllo posizione vale per QUESTO cartello? (dichiarazione fatta + punto sulla mappa + non spento per questo luogo) */
+  /** Il controllo posizione vale per QUESTO cartello? (acceso dal datore + punto sulla mappa + non spento per questo luogo) */
   function placeGps(p) { return !!state.company.gps && p.tipo !== "mezzo" && p.lat != null && p.gps !== false; }
   async function signedPlaceLink(p) {
     const signed = await L.createPlace(state.key, { tenantId: state.company.code, id: p.id, nome: p.nome, lat: p.lat, lng: p.lng, r: p.r,
@@ -5514,7 +5512,7 @@ var qrcode = function() {
     $("optInvitati").checked = !!c.soloInvitati;
     $("gpsLegal").classList.add("hidden");
     $("gpsState").innerHTML = c.gps
-      ? `<span class="pill warn">GPS acceso</span> dal ${esc(new Date(c.gps.at).toLocaleDateString("it-IT"))}, con dichiarazione del datore di lavoro. <b>Ristampa i QR dei luoghi.</b>`
+      ? `<span class="pill warn">GPS acceso</span> dal ${esc(new Date(c.gps.at).toLocaleDateString("it-IT"))}. <b>Ristampa i QR dei luoghi.</b>`
       : `<span class="pill ok">GPS spento</span> si registra solo il luogo del QR.`;
     const list = loadPlaces();
     table($("tPlaces"),
@@ -5531,7 +5529,6 @@ var qrcode = function() {
   $("optGps").onchange = () => {
     if ($("optGps").checked) {
       $("optGps").checked = !!state.company.gps;
-      $("gpsDeclare").checked = false;
       $("gpsLegal").classList.remove("hidden");
     } else {
       delete state.company.gps;
@@ -5540,9 +5537,8 @@ var qrcode = function() {
     }
   };
   $("gpsConfirm").onclick = () => {
-    if (!$("gpsDeclare").checked) { $("placeError").textContent = "Per accendere il GPS devi spuntare la dichiarazione."; return; }
     $("placeError").textContent = "";
-    state.company.gps = { at: new Date().toISOString(), dichiarazione: true };
+    state.company.gps = { at: new Date().toISOString() };
     save(state.company);
     ensureSede().then(renderSheet);
   };
@@ -5868,12 +5864,23 @@ ${leaves.map((l) => `<tr><td>${esc(l.name)}</td><td>${esc(LEAVE_LABEL[l.type] ||
     const o = loadJson("cartellino.orario");
     return MOSTRA.includes(o.mostra) ? o.mostra : o.storicoNo === true ? "oggi" : "tutto";
   }
-  /** La voce firmata da mandare: "mostra" per le app nuove, "vede" per le app 30 (che sanno solo si'/no). */
-  const mostraItem = () => ({ k: "storico", vede: mostraScelta() === "tutto", mostra: mostraScelta() });
-  /** Cosa DEVE mostrare quel telefono: le app 30 (senza "mostra") sanno fare solo "tutto" o "mese in corso". */
-  const mostraPer = (caps) => caps && caps.has("mostra") ? mostraScelta() : mostraScelta() === "tutto" ? "tutto" : "mese";
-  const modeOf = (x) => !x ? null : MOSTRA.includes(x.mostra) ? x.mostra : x.vede === false ? "mese" : "tutto";
-  const STORICO_SENT = "cartellino.storicoInviato"; // cf -> { mostra, at } ultimo invio
+  /** Ferie e permessi sul telefono? Di base si'; tolti = il datore vuole solo le timbrature. */
+  const ferieSi = () => loadJson("cartellino.orario").ferieNo !== true;
+  /** La voce firmata da mandare: "mostra" e "ferie" per le app nuove, "vede" per le app 30 (che sanno solo si'/no). */
+  const mostraItem = () => ({ k: "storico", vede: mostraScelta() === "tutto", mostra: mostraScelta(), ferie: ferieSi() });
+  /**
+   * Cosa DEVE mostrare quel telefono, come "scelta|ferie": le app 30 (senza "mostra") sanno fare solo "tutto" o
+   * "mese in corso"; le app senza "ferieSpente" tengono sempre ferie e permessi.
+   */
+  const mostraPer = (caps) => (caps && caps.has("mostra") ? mostraScelta() : mostraScelta() === "tutto" ? "tutto" : "mese")
+    + "|" + (caps && caps.has("ferieSpente") && !ferieSi() ? "no" : "si");
+  const modeOf = (x) => !x ? null : (MOSTRA.includes(x.mostra) ? x.mostra : x.vede === false ? "mese" : "tutto") + "|" + (x.ferie === false ? "no" : "si");
+  /** Memoria dell'invio a quel telefono (nello stesso formato del suo report). */
+  const memoOf = (caps) => {
+    const [m, f] = mostraPer(caps).split("|");
+    return { ...(m === "mese" ? {} : { mostra: m }), vede: m === "tutto", ferie: f !== "no", at: new Date().toISOString() };
+  };
+  const STORICO_SENT = "cartellino.storicoInviato"; // cf -> { mostra, ferie, at } ultimo invio
   /**
    * true se il telefono di quel dipendente oggi mostra una cosa DIVERSA dalla scelta del datore.
    * Cosa mostra: l'ultimo invio, se il telefono non ha ancora mandato un report dopo; altrimenti quello che dice
@@ -5883,7 +5890,7 @@ ${leaves.map((l) => `<tr><td>${esc(l.name)}</td><td>${esc(LEAVE_LABEL[l.type] ||
     const caps = state.data && state.data.caps && state.data.caps.get(cf);
     const now = state.data && state.data.storico && state.data.storico.get(cf);
     const last = loadJson(STORICO_SENT)[cf];
-    const eff = last && (!now || String(now.at) <= String(last.at)) ? modeOf(last) : modeOf(now) || "tutto";
+    const eff = last && (!now || String(now.at) <= String(last.at)) ? modeOf(last) : modeOf(now) || "tutto|si";
     return eff !== mostraPer(caps);
   }
   /**
@@ -5892,18 +5899,19 @@ ${leaves.map((l) => `<tr><td>${esc(l.name)}</td><td>${esc(LEAVE_LABEL[l.type] ||
    * Si rimanda solo se il telefono, DOPO l'ultimo invio, dice ancora la cosa vecchia (niente invii a ripetizione).
    */
   async function syncStorico() {
-    const out = { sent: 0, queued: 0, old: 0, half: 0 };
+    const out = { sent: 0, queued: 0, old: 0, half: 0, ferieOld: 0 };
     if (!state.data || !state.data.caps) return out;
     const scelta = mostraScelta(), memo = loadJson(STORICO_SENT);
     let changed = false;
     for (const [cf, caps] of state.data.caps) {
-      if (!caps.has("storico")) { if (scelta !== "tutto") out.old++; continue; }
+      if (!caps.has("storico")) { if (scelta !== "tutto" || !ferieSi()) out.old++; continue; }
       if (scelta !== "tutto" && !caps.has("mostra")) out.half++; // app 30: per ora solo "mese in corso"
+      if (!ferieSi() && !caps.has("ferieSpente")) out.ferieOld++; // app 30-31: ferie e permessi restano
       if (!storicoDiverso(cf)) continue; // gia' a posto (o gia' mandato: si aspetta il report)
       if (!state.key || !state.company || !state.company.cassetta) { out.queued++; continue; }
       try {
         const signed = await L.createCompanyMessage(state.key, { tenantId: state.company.code, cf, kind: "pacchetto", items: [mostraItem()] });
-        if (await autoDeliver(cf, signed)) { memo[cf] = { mostra: mostraPer(caps), at: new Date().toISOString() }; changed = true; out.sent++; }
+        if (await autoDeliver(cf, signed)) { memo[cf] = memoOf(caps); changed = true; out.sent++; }
         else out.queued++;
       } catch { out.queued++; }
     }
@@ -5953,6 +5961,7 @@ ${leaves.map((l) => `<tr><td>${esc(l.name)}</td><td>${esc(LEAVE_LABEL[l.type] ||
   function fillRules() {
     $("optConti").checked = showConti();
     $("optMostra").value = mostraScelta();
+    $("optNoFerie").checked = !ferieSi();
     const r = rules();
     $("ruleOre").value = String(r.oreGiorno);
     $("ruleSabato").checked = r.sabato;
@@ -5986,18 +5995,22 @@ ${leaves.map((l) => `<tr><td>${esc(l.name)}</td><td>${esc(LEAVE_LABEL[l.type] ||
   }
   for (const id of ["ruleOre", "ruleSabato", "rulePatrono", "ruleEmail", "ruleReportEmail", "ruleAlert"]) $(id).onchange = saveRules;
   $("optConti").onchange = () => { saveJson("cartellino.orario", { ...loadJson("cartellino.orario"), conti: $("optConti").checked }); safeRender(); };
-  $("optMostra").onchange = async () => {
+  const onMostra = async () => {
     const o = loadJson("cartellino.orario"); delete o.storicoNo;
-    saveJson("cartellino.orario", { ...o, mostra: $("optMostra").value });
+    saveJson("cartellino.orario", { ...o, mostra: $("optMostra").value, ferieNo: $("optNoFerie").checked });
     const r = await syncStorico();
-    const what = { tutto: "i dipendenti vedono le loro ore, anche i mesi passati.", oggi: "i dipendenti vedono solo le timbrature di oggi.", niente: "i dipendenti vedono solo la conferma quando timbrano." }[mostraScelta()];
+    const what = { tutto: "i dipendenti vedono le loro ore, anche i mesi passati.", oggi: "i dipendenti vedono solo le timbrature di oggi.", niente: "i dipendenti vedono solo la conferma quando timbrano." }[mostraScelta()]
+      + (ferieSi() ? "" : " Niente ferie e permessi dal telefono.");
     $("storicoStato").textContent = "✔ Salvato: " + what + " "
       + (!state.data ? "Arriva ai telefoni appena mandano il loro report." :
         (r.sent ? `📬 Mandato da solo a ${r.sent} ${r.sent === 1 ? "telefono" : "telefoni"}. ` : "")
         + (r.queued ? `✉️ Per ${r.queued} ${r.queued === 1 ? "dipendente arriva" : "dipendenti arriva"} con il prossimo messaggio che gli mandi. ` : "")
         + (r.half ? `⏳ ${r.half} con l'app non aggiornata: per ora vede solo il mese in corso. ` : "")
+        + (r.ferieOld ? `⏳ ${r.ferieOld} con l'app non aggiornata: vede ancora "Ferie e permessi" finché non la aggiorna. ` : "")
         + (r.old ? `⏳ ${r.old} con l'app vecchia: vale appena la aggiornano.` : ""));
   };
+  $("optMostra").onchange = onMostra;
+  $("optNoFerie").onchange = onMostra;
   fillRules();
   showReportEmail();
 
