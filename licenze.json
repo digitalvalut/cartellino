@@ -13,7 +13,8 @@
     },
     "SANTAMARIA2026": {
       "stato": "attivo",
-      "scadenza": "2028-01-16"
+      "scadenza": "2027-01-14",
+      "prova": true
     },
     "LOCURTOMICHE2026B": {
       "stato": "attivo",
