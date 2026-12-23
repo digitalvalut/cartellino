@@ -3,9 +3,9 @@
  * - pagine: prima la rete (versione aggiornata), senza rete l'ultima copia salvata;
  * - file del programma e icone: dalla copia salvata (cambiano nome a ogni versione);
  * - elenco clienti (licenze.json): SEMPRE dalla rete, mai dalla copia (serve al blocco licenza).
- * "202612221544" viene sostituito a ogni pubblicazione.
+ * "202612231008" viene sostituito a ogni pubblicazione.
  */
-const CACHE = "cartellino-202612221544";
+const CACHE = "cartellino-202612231008";
 const PAGES = ["./", "attiva", "privacy", "login", "home", "leave", "invito", "azienda.html", "manifest.json", "icon-192.png", "apple-touch-icon.png"];
 
 self.addEventListener("install", (event) => {
