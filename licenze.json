@@ -30,6 +30,11 @@
       "stato": "attivo",
       "scadenza": "2027-01-05",
       "prova": true
+    },
+    "PALERMO2026": {
+      "stato": "attivo",
+      "scadenza": "2027-01-26",
+      "prova": true
     }
   }
 }
